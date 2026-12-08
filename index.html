@@ -1,0 +1,3606 @@
+<html lang="id" class="">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GURU SMART TP – Solusi Cerdas Menyusun Perangkat Pembelajaran</title>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#2563eb',
+              600: '#1d4ed8',
+              700: '#1e40af',
+              800: '#1e3a8a',
+              900: '#172554',
+            },
+            emeraldbrand: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- SheetJS (XLSX) CDN for Excel Export & Import -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+
+  <!-- jsPDF & AutoTable CDN for PDF Export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+  <style>
+    /* Custom scrollbar & smooth transitions */
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Print Styling: Only print active printable document container */
+    @media print {
+      body * {
+        visibility: hidden !important;
+      }
+      #print-area, #print-area * {
+        visibility: visible !important;
+      }
+      #print-area {
+        position: absolute !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        padding: 16px !important;
+        margin: 0 !important;
+        background: #ffffff !important;
+        color: #0f172a !important;
+        box-shadow: none !important;
+        border: none !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      table {
+        page-break-inside: auto;
+      }
+      tr {
+        page-break-inside: avoid;
+        page-break-after: auto;
+      }
+      thead {
+        display: table-header-group;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-blue-600 selection:text-white transition-colors duration-200">
+
+  <!-- Toast / Message Notification Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-[90] flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none no-print"></div>
+
+  <!-- Confirmation Modal Backdrop -->
+  <div id="confirm-modal" class="fixed inset-0 z-[100] hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 no-print">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl transform transition-all">
+      <div class="flex items-start gap-3.5">
+        <div class="w-10 h-10 rounded-xl bg-red-100 dark:bg-red-950/60 text-red-600 dark:text-red-400 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <div class="flex-1">
+          <h3 id="confirm-title" class="text-base font-bold text-slate-900 dark:text-white">Konfirmasi Tindakan</h3>
+          <p id="confirm-message" class="mt-1.5 text-sm text-slate-600 dark:text-slate-300 leading-relaxed"></p>
+        </div>
+      </div>
+      <div class="mt-6 flex items-center justify-end gap-2.5">
+        <button id="confirm-cancel-btn" type="button" class="px-4 py-2.5 rounded-xl text-sm font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+          Batal
+        </button>
+        <button id="confirm-ok-btn" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-red-600 hover:bg-red-700 text-white shadow-sm transition">
+          Ya, Lanjutkan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- App Shell -->
+  <div class="min-h-screen flex flex-col lg:flex-row">
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop" onclick="toggleMobileSidebar(false)" class="fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-xs hidden lg:hidden no-print"></div>
+
+    <!-- Left Navigation Sidebar -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-50 h-screen w-72 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out no-print">
+      <!-- Brand Header -->
+      <div class="p-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-3 cursor-pointer" onclick="navigateTo('dashboard')">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 via-blue-700 to-emerald-600 flex items-center justify-center text-white shadow-md shadow-blue-600/20">
+            <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="font-extrabold tracking-tight text-slate-900 dark:text-white text-base">GURU SMART TP</span>
+            </div>
+            <p class="text-[11px] font-medium text-emerald-600 dark:text-emerald-400 leading-tight">Kurikulum Merdeka</p>
+          </div>
+        </div>
+        <button onclick="toggleMobileSidebar(false)" class="lg:hidden p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Tutup Menu">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- School / Teacher Quick Info Card -->
+      <div class="px-4 pt-3">
+        <div class="p-3 rounded-xl bg-gradient-to-r from-blue-50 to-emerald-50 dark:from-slate-800/80 dark:to-slate-800/60 border border-blue-100 dark:border-slate-700/70">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-400">Profil Aktif</span>
+            <button onclick="openIdentityModal()" class="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 hover:underline flex items-center gap-1">
+              <i data-lucide="edit-3" class="w-3 h-3"></i> Ubah
+            </button>
+          </div>
+          <p id="sidebar-school-name" class="text-xs font-bold text-slate-800 dark:text-slate-100 mt-1 truncate">SD Negeri Nusantara 01</p>
+          <p id="sidebar-teacher-name" class="text-[11px] text-slate-600 dark:text-slate-400 truncate">Budi Santoso, S.Pd. • TP 2026/2027</p>
+        </div>
+      </div>
+
+      <!-- Navigation Menu -->
+      <nav class="flex-1 overflow-y-auto px-3 py-3 space-y-1 no-scrollbar" aria-label="Menu Utama">
+        <button data-nav="dashboard" onclick="navigateTo('dashboard')" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition text-left">
+          <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i>
+          <span>Dashboard</span>
+        </button>
+
+        <div class="pt-2 pb-1 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+          Perangkat Ajar
+        </div>
+
+        <button data-nav="generator-tp" onclick="navigateTo('generator-tp')" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition text-left">
+          <i data-lucide="sparkles" class="w-4 h-4 shrink-0"></i>
+          <span>Generator TP</span>
+        </button>
+
+        <button data-nav="bank-tp" onclick="navigateTo('bank-tp')" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition text-left">
+          <i data-lucide="database" class="w-4 h-4 shrink-0"></i>
+          <span>Bank TP & CP</span>
+        </button>
+
+        <button data-nav="generator-atp" onclick="navigateTo('generator-atp')" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition text-left">
+          <i data-lucide="git-branch" class="w-4 h-4 shrink-0"></i>
+          <span>Generator ATP</span>
+        </button>
+
+        <button data-nav="generator-prota" onclick="navigateTo('generator-prota')" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition text-left">
+          <i data-lucide="calendar-range" class="w-4 h-4 shrink-0"></i>
+          <span>Program Tahunan</span>
+        </button>
+
+        <button data-nav="generator-prosem" onclick="navigateTo('generator-prosem')" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition text-left">
+          <i data-lucide="calendar-days" class="w-4 h-4 shrink-0"></i>
+          <span>Program Semester</span>
+        </button>
+
+        <button data-nav="kalender" onclick="navigateTo('kalender')" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition text-left">
+          <i data-lucide="calendar-check-2" class="w-4 h-4 shrink-0"></i>
+          <span>Minggu Efektif</span>
+        </button>
+
+        <div class="pt-2 pb-1 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+          Arsip & Bantuan
+        </div>
+
+        <button data-nav="dokumen" onclick="navigateTo('dokumen')" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition text-left">
+          <i data-lucide="folder-check" class="w-4 h-4 shrink-0"></i>
+          <span>Dokumen Saya</span>
+        </button>
+
+        <button data-nav="panduan" onclick="navigateTo('panduan')" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition text-left">
+          <i data-lucide="book-open-check" class="w-4 h-4 shrink-0"></i>
+          <span>Panduan Penggunaan</span>
+        </button>
+      </nav>
+
+      <!-- Bottom Storage Actions -->
+      <div class="p-3 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
+        <div class="grid grid-cols-2 gap-1.5">
+          <button onclick="exportAllDataJSON()" class="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-semibold bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/50 dark:hover:bg-blue-900/60 text-blue-700 dark:text-blue-300 transition">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i> Ekspor JSON
+          </button>
+          <label class="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 transition cursor-pointer">
+            <i data-lucide="upload" class="w-3.5 h-3.5"></i> Impor JSON
+            <input type="file" accept=".json,application/json" onchange="importAllDataJSON(event)" class="hidden" />
+          </label>
+        </div>
+        <button onclick="confirmResetAllData()" class="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Reset Data Lokal
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Column -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- Top Header Bar -->
+      <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 py-3 flex items-center justify-between gap-3 no-print">
+        <div class="flex items-center gap-3 min-w-0">
+          <button onclick="toggleMobileSidebar(true)" class="lg:hidden p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition" aria-label="Buka Menu">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+          <div class="min-w-0">
+            <h1 id="top-page-title" class="text-base sm:text-lg font-bold text-slate-900 dark:text-white truncate">Dashboard</h1>
+            <p class="text-xs text-slate-500 dark:text-slate-400 truncate hidden sm:block">Solusi Cerdas Menyusun Perangkat Pembelajaran</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <!-- Engine Badge -->
+          <span id="header-mode-badge" class="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/70">
+            <i data-lucide="cpu" class="w-3.5 h-3.5"></i>
+            <span id="header-mode-label">Mode Bank Lokal</span>
+          </span>
+
+          <!-- Identity Settings Button -->
+          <button onclick="openIdentityModal()" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition" title="Identitas Sekolah & Guru">
+            <i data-lucide="school" class="w-4 h-4"></i>
+          </button>
+
+          <!-- Dark/Light Theme Toggle -->
+          <button onclick="toggleTheme()" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition" title="Ganti Mode Terang / Gelap" aria-label="Ganti Tema">
+            <i id="theme-icon-sun" data-lucide="sun" class="w-4 h-4 hidden dark:block text-amber-400"></i>
+            <i id="theme-icon-moon" data-lucide="moon" class="w-4 h-4 block dark:hidden text-blue-700"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- Page Workspace Container -->
+      <main id="app-content" class="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto space-y-6">
+
+        <!-- ========================================================= -->
+        <!-- 1. DASHBOARD VIEW                                         -->
+        <!-- ========================================================= -->
+        <section id="view-dashboard" class="space-y-6">
+          <!-- Hero Banner -->
+          <div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-blue-700 via-blue-600 to-emerald-600 text-white p-6 sm:p-8 shadow-lg shadow-blue-600/15">
+            <div class="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+              <div class="max-w-2xl space-y-2">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-xs text-xs font-semibold">
+                  <i data-lucide="award" class="w-3.5 h-3.5 text-emerald-200"></i>
+                  <span>GURU SMART TP • Kurikulum Merdeka</span>
+                </div>
+                <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight leading-snug">
+                  Solusi Cerdas Menyusun Perangkat Pembelajaran
+                </h2>
+                <p class="text-sm sm:text-base text-blue-50/95 leading-relaxed">
+                  Susun Tujuan Pembelajaran (TP), Alur Tujuan Pembelajaran (ATP), Program Tahunan (Prota), Program Semester (Prosem), dan Minggu Efektif secara terstruktur, cepat, dan dapat diedit langsung untuk jenjang SD, SMP, dan SMA/SMK.
+                </p>
+              </div>
+              <div class="flex flex-wrap items-center gap-3 shrink-0">
+                <button onclick="navigateTo('generator-tp')" class="px-5 py-3 rounded-xl bg-white text-blue-700 hover:bg-blue-50 font-bold text-sm shadow-md transition flex items-center gap-2">
+                  <i data-lucide="sparkles" class="w-4 h-4"></i> Mulai Buat TP
+                </button>
+                <button onclick="openIdentityModal()" class="px-4 py-3 rounded-xl bg-emerald-500/25 hover:bg-emerald-500/35 border border-white/25 text-white font-semibold text-sm transition flex items-center gap-2">
+                  <i data-lucide="school" class="w-4 h-4"></i> Identitas Sekolah
+                </button>
+              </div>
+            </div>
+            <!-- Decorative circles -->
+            <div class="absolute -right-12 -bottom-16 w-56 h-56 rounded-full bg-emerald-400/20 blur-2xl pointer-events-none"></div>
+            <div class="absolute right-24 -top-16 w-48 h-48 rounded-full bg-blue-300/20 blur-2xl pointer-events-none"></div>
+          </div>
+
+          <!-- Summary Stats -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-xs">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Data CP Tersimpan</span>
+                <div class="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+                  <i data-lucide="file-text" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <p id="stat-cp-count" class="text-2xl font-extrabold text-slate-900 dark:text-white mt-2">0</p>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Capaian Pembelajaran</p>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-xs">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Bank TP</span>
+                <div class="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                  <i data-lucide="database" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <p id="stat-bank-count" class="text-2xl font-extrabold text-slate-900 dark:text-white mt-2">0</p>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Butir TP Siap Pakai</p>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-xs">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Item ATP Aktif</span>
+                <div class="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                  <i data-lucide="git-branch" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <p id="stat-atp-count" class="text-2xl font-extrabold text-slate-900 dark:text-white mt-2">0</p>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Alur Tujuan Pembelajaran</p>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-xs">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Minggu Efektif</span>
+                <div class="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                  <i data-lucide="calendar-check-2" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <p id="stat-weeks-count" class="text-2xl font-extrabold text-slate-900 dark:text-white mt-2">0</p>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Total Pekan Efektif</p>
+            </div>
+          </div>
+
+          <!-- 8 Menu Cards Grid -->
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-base font-bold text-slate-900 dark:text-white">Menu Utama Perangkat Pembelajaran</h3>
+              <span class="text-xs text-slate-500 dark:text-slate-400">Pilih modul untuk bekerja</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <!-- Card 1: Generator TP -->
+              <button onclick="navigateTo('generator-tp')" class="group text-left bg-white dark:bg-slate-900 hover:border-blue-500 dark:hover:border-blue-500 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs hover:shadow-md transition flex flex-col justify-between">
+                <div>
+                  <div class="w-11 h-11 rounded-xl bg-blue-100 dark:bg-blue-950/70 text-blue-700 dark:text-blue-400 flex items-center justify-center mb-4 group-hover:scale-105 transition">
+                    <i data-lucide="sparkles" class="w-5 h-5"></i>
+                  </div>
+                  <h4 class="font-bold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition">Generator TP</h4>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
+                    Susun Tujuan Pembelajaran terukur dari CP dengan KKO jelas dan ringkas.
+                  </p>
+                </div>
+                <span class="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-blue-600 dark:text-blue-400">
+                  Buka Modul <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                </span>
+              </button>
+
+              <!-- Card 2: Bank TP -->
+              <button onclick="navigateTo('bank-tp')" class="group text-left bg-white dark:bg-slate-900 hover:border-emerald-500 dark:hover:border-emerald-500 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs hover:shadow-md transition flex flex-col justify-between">
+                <div>
+                  <div class="w-11 h-11 rounded-xl bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-400 flex items-center justify-center mb-4 group-hover:scale-105 transition">
+                    <i data-lucide="database" class="w-5 h-5"></i>
+                  </div>
+                  <h4 class="font-bold text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition">Bank TP</h4>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
+                    Kelola CP & Bank TP per jenjang, fase, kelas, elemen, serta impor Excel/CSV.
+                  </p>
+                </div>
+                <span class="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                  Kelola Bank <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                </span>
+              </button>
+
+              <!-- Card 3: Generator ATP -->
+              <button onclick="navigateTo('generator-atp')" class="group text-left bg-white dark:bg-slate-900 hover:border-blue-500 dark:hover:border-blue-500 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs hover:shadow-md transition flex flex-col justify-between">
+                <div>
+                  <div class="w-11 h-11 rounded-xl bg-sky-100 dark:bg-sky-950/70 text-sky-700 dark:text-sky-400 flex items-center justify-center mb-4 group-hover:scale-105 transition">
+                    <i data-lucide="git-branch" class="w-5 h-5"></i>
+                  </div>
+                  <h4 class="font-bold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition">Generator ATP</h4>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
+                    Urutkan TP secara logis berdasarkan elemen dan tentukan alokasi JP.
+                  </p>
+                </div>
+                <span class="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-blue-600 dark:text-blue-400">
+                  Susun ATP <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                </span>
+              </button>
+
+              <!-- Card 4: Program Tahunan -->
+              <button onclick="navigateTo('generator-prota')" class="group text-left bg-white dark:bg-slate-900 hover:border-emerald-500 dark:hover:border-emerald-500 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs hover:shadow-md transition flex flex-col justify-between">
+                <div>
+                  <div class="w-11 h-11 rounded-xl bg-teal-100 dark:bg-teal-950/70 text-teal-700 dark:text-teal-400 flex items-center justify-center mb-4 group-hover:scale-105 transition">
+                    <i data-lucide="calendar-range" class="w-5 h-5"></i>
+                  </div>
+                  <h4 class="font-bold text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition">Program Tahunan</h4>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
+                    Distribusikan materi, TP, dan alokasi waktu selama satu tahun pelajaran.
+                  </p>
+                </div>
+                <span class="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                  Buat Prota <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                </span>
+              </button>
+
+              <!-- Card 5: Program Semester -->
+              <button onclick="navigateTo('generator-prosem')" class="group text-left bg-white dark:bg-slate-900 hover:border-blue-500 dark:hover:border-blue-500 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs hover:shadow-md transition flex flex-col justify-between">
+                <div>
+                  <div class="w-11 h-11 rounded-xl bg-indigo-100 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-400 flex items-center justify-center mb-4 group-hover:scale-105 transition">
+                    <i data-lucide="calendar-days" class="w-5 h-5"></i>
+                  </div>
+                  <h4 class="font-bold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition">Program Semester</h4>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
+                    Petakan TP ke dalam bulan dan minggu efektif per semester 1 atau 2.
+                  </p>
+                </div>
+                <span class="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-blue-600 dark:text-blue-400">
+                  Buat Prosem <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                </span>
+              </button>
+
+              <!-- Card 6: Minggu Efektif -->
+              <button onclick="navigateTo('kalender')" class="group text-left bg-white dark:bg-slate-900 hover:border-emerald-500 dark:hover:border-emerald-500 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs hover:shadow-md transition flex flex-col justify-between">
+                <div>
+                  <div class="w-11 h-11 rounded-xl bg-amber-100 dark:bg-amber-950/70 text-amber-700 dark:text-amber-400 flex items-center justify-center mb-4 group-hover:scale-105 transition">
+                    <i data-lucide="calendar-check-2" class="w-5 h-5"></i>
+                  </div>
+                  <h4 class="font-bold text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition">Minggu Efektif</h4>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
+                    Hitung hari dan minggu efektif belajar dengan memasukkan hari libur.
+                  </p>
+                </div>
+                <span class="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                  Hitung Kalender <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                </span>
+              </button>
+
+              <!-- Card 7: Dokumen Saya -->
+              <button onclick="navigateTo('dokumen')" class="group text-left bg-white dark:bg-slate-900 hover:border-blue-500 dark:hover:border-blue-500 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs hover:shadow-md transition flex flex-col justify-between">
+                <div>
+                  <div class="w-11 h-11 rounded-xl bg-cyan-100 dark:bg-cyan-950/70 text-cyan-700 dark:text-cyan-400 flex items-center justify-center mb-4 group-hover:scale-105 transition">
+                    <i data-lucide="folder-check" class="w-5 h-5"></i>
+                  </div>
+                  <h4 class="font-bold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition">Dokumen Saya</h4>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
+                    Pratinjau, cetak, salin, dan unduh dokumen PDF, Word, atau Excel.
+                  </p>
+                </div>
+                <span class="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-blue-600 dark:text-blue-400">
+                  Lihat Dokumen <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                </span>
+              </button>
+
+              <!-- Card 8: Panduan Penggunaan -->
+              <button onclick="navigateTo('panduan')" class="group text-left bg-white dark:bg-slate-900 hover:border-emerald-500 dark:hover:border-emerald-500 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs hover:shadow-md transition flex flex-col justify-between">
+                <div>
+                  <div class="w-11 h-11 rounded-xl bg-lime-100 dark:bg-lime-950/70 text-lime-700 dark:text-lime-400 flex items-center justify-center mb-4 group-hover:scale-105 transition">
+                    <i data-lucide="book-open-check" class="w-5 h-5"></i>
+                  </div>
+                  <h4 class="font-bold text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition">Panduan Penggunaan</h4>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
+                    Langkah praktis penyusunan perangkat ajar dari identitas hingga unduh.
+                  </p>
+                </div>
+                <span class="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                  Baca Panduan <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                </span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- 2. GENERATOR TUJUAN PEMBELAJARAN (TP) VIEW               -->
+        <!-- ========================================================= -->
+        <section id="view-generator-tp" class="hidden space-y-6">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-5 border-b border-slate-100 dark:border-slate-800">
+              <div>
+                <h2 class="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <i data-lucide="sparkles" class="w-5 h-5 text-blue-600"></i>
+                  Generator Tujuan Pembelajaran (TP)
+                </h2>
+                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+                  Menyusun TP berbasis CP dengan KKO terukur, jelas, spesifik, dan ringkas (&le; 100 karakter jika memungkinkan).
+                </p>
+              </div>
+
+              <!-- Mode Engine Selector: Bank Lokal vs Mode AI -->
+              <div class="flex items-center gap-2 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl self-start">
+                <button id="mode-btn-local" type="button" onclick="setGeneratorMode('local')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
+                  <i data-lucide="database" class="w-3.5 h-3.5"></i> Mode Bank Lokal
+                </button>
+                <button id="mode-btn-ai" type="button" onclick="setGeneratorMode('ai')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
+                  <i data-lucide="bot" class="w-3.5 h-3.5"></i> Mode AI (API)
+                </button>
+              </div>
+            </div>
+
+            <!-- Optional AI API Configuration Panel -->
+            <div id="ai-config-panel" class="hidden mt-4 p-4 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800/70 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-blue-800 dark:text-blue-300 flex items-center gap-1.5">
+                  <i data-lucide="key-round" class="w-3.5 h-3.5"></i> Konfigurasi API Mode AI (Opsional)
+                </span>
+                <span class="text-[11px] text-blue-600 dark:text-blue-400">Tersimpan lokal di perangkat</span>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div>
+                  <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Endpoint URL API</label>
+                  <input id="ai-endpoint-input" type="url" placeholder="https://api.openai.com/v1/chat/completions" class="w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:ring-2 focus:ring-blue-500 outline-none" />
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">API Key</label>
+                  <input id="ai-key-input" type="password" placeholder="Masukkan API Key Anda" class="w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:ring-2 focus:ring-blue-500 outline-none" />
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Nama Model</label>
+                  <input id="ai-model-input" type="text" placeholder="gpt-4o-mini" class="w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:ring-2 focus:ring-blue-500 outline-none" />
+                </div>
+              </div>
+              <div class="flex items-center justify-between pt-1">
+                <p class="text-[11px] text-slate-600 dark:text-slate-400">
+                  Jika API belum dikonfigurasi, gunakan Mode Bank Lokal atau isi CP pada form di bawah.
+                </p>
+                <button type="button" onclick="saveAiConfig()" class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition">
+                  Simpan Konfigurasi AI
+                </button>
+              </div>
+            </div>
+
+            <!-- TP Form Controls -->
+            <form id="tp-generator-form" onsubmit="handleGenerateTP(event)" class="mt-5 space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- Jenjang -->
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">1. Jenjang Pendidikan *</label>
+                  <select id="tp-jenjang" onchange="onTpMetadataChange()" required class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus:ring-2 focus:ring-blue-500 outline-none">
+                    <option value="">-- Pilih Jenjang --</option>
+                    <option value="SD">SD / MI</option>
+                    <option value="SMP">SMP / MTs</option>
+                    <option value="SMA/SMK">SMA / SMK / MA</option>
+                  </select>
+                </div>
+
+                <!-- Fase -->
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">2. Fase *</label>
+                  <select id="tp-fase" onchange="onTpMetadataChange()" required class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus:ring-2 focus:ring-blue-500 outline-none">
+                    <option value="">-- Pilih Fase --</option>
+                    <option value="Fase A">Fase A</option>
+                    <option value="Fase B">Fase B</option>
+                    <option value="Fase C">Fase C</option>
+                    <option value="Fase D">Fase D</option>
+                    <option value="Fase E">Fase E</option>
+                    <option value="Fase F">Fase F</option>
+                  </select>
+                </div>
+
+                <!-- Kelas -->
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">3. Kelas *</label>
+                  <select id="tp-kelas" required class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus:ring-2 focus:ring-blue-500 outline-none">
+                    <option value="">-- Pilih Kelas --</option>
+                    <option value="Kelas 1">Kelas 1</option>
+                    <option value="Kelas 2">Kelas 2</option>
+                    <option value="Kelas 3">Kelas 3</option>
+                    <option value="Kelas 4">Kelas 4</option>
+                    <option value="Kelas 5">Kelas 5</option>
+                    <option value="Kelas 6">Kelas 6</option>
+                    <option value="Kelas 7">Kelas 7</option>
+                    <option value="Kelas 8">Kelas 8</option>
+                    <option value="Kelas 9">Kelas 9</option>
+                    <option value="Kelas 10">Kelas 10</option>
+                    <option value="Kelas 11">Kelas 11</option>
+                    <option value="Kelas 12">Kelas 12</option>
+                  </select>
+                </div>
+
+                <!-- Semester -->
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">4. Semester *</label>
+                  <select id="tp-semester" required class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus:ring-2 focus:ring-blue-500 outline-none">
+                    <option value="Semester 1">Semester 1 (Ganjil)</option>
+                    <option value="Semester 2">Semester 2 (Genap)</option>
+                  </select>
+                </div>
+
+                <!-- Mata Pelajaran -->
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">5. Mata Pelajaran *</label>
+                  <input id="tp-mapel" list="mapel-datalist" type="text" required placeholder="Contoh: Matematika, IPAS, Bahasa Indonesia" class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus:ring-2 focus:ring-blue-500 outline-none" />
+                  <datalist id="mapel-datalist">
+                    <option value="Pendidikan Pancasila"></option>
+                    <option value="Bahasa Indonesia"></option>
+                    <option value="Matematika"></option>
+                    <option value="IPAS"></option>
+                    <option value="Ilmu Pengetahuan Alam (IPA)"></option>
+                    <option value="Ilmu Pengetahuan Sosial (IPS)"></option>
+                    <option value="Bahasa Inggris"></option>
+                    <option value="Informatika"></option>
+                    <option value="Seni Budaya"></option>
+                    <option value="PJOK"></option>
+                  </datalist>
+                </div>
+
+                <!-- Elemen -->
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">6. Elemen *</label>
+                  <input id="tp-elemen" type="text" required placeholder="Contoh: Bilangan, Membaca dan Memirsa" class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus:ring-2 focus:ring-blue-500 outline-none" />
+                </div>
+              </div>
+
+              <!-- Select Saved CP Helper -->
+              <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="text-xs text-slate-600 dark:text-slate-300">
+                  <span class="font-semibold text-blue-700 dark:text-blue-400">Ambil dari CP Tersimpan:</span> Pilih CP yang sudah Anda input atau impor di Bank TP & CP.
+                </div>
+                <div class="flex items-center gap-2">
+                  <select id="tp-saved-cp-select" onchange="applySelectedCPToGenerator()" class="px-3 py-2 rounded-xl text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 outline-none max-w-xs">
+                    <option value="">-- Pilih CP Tersimpan --</option>
+                  </select>
+                  <button type="button" onclick="navigateTo('bank-tp')" class="px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition shrink-0">
+                    + Input CP
+                  </button>
+                </div>
+              </div>
+
+              <!-- CP Input -->
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">7. Capaian Pembelajaran (CP) *</label>
+                  <span class="text-[11px] text-slate-500 dark:text-slate-400">Tempel teks CP atau pilih CP tersimpan</span>
+                </div>
+                <textarea id="tp-cp-input" rows="4" required placeholder="Masukkan atau tempel teks Capaian Pembelajaran (CP) sesuai dokumen resmi satuan pendidikan Anda..." class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus:ring-2 focus:ring-blue-500 outline-none leading-relaxed"></textarea>
+              </div>
+
+              <!-- Notice if CP empty -->
+              <div id="tp-empty-cp-warning" class="hidden p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-amber-800 dark:text-amber-300 text-xs flex items-start gap-2.5">
+                <i data-lucide="info" class="w-4 h-4 shrink-0 mt-0.5"></i>
+                <div>
+                  <strong>Data CP belum tersedia.</strong> Silakan masukkan teks Capaian Pembelajaran pada kolom di atas atau tambahkan/impor CP terlebih dahulu melalui menu <strong>Bank TP & CP</strong>. Aplikasi tidak membuat hasil generate palsu tanpa CP.
+                </div>
+              </div>
+
+              <!-- Submit Action Row -->
+              <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+                <div class="text-xs text-slate-500 dark:text-slate-400">
+                  Target panjang tiap TP: ringkas, jelas, dan maksimal &plusmn;100 karakter.
+                </div>
+                <button id="generate-tp-btn" type="submit" class="px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-emerald-600 hover:from-blue-700 hover:to-emerald-700 text-white font-bold text-sm shadow-md shadow-blue-600/20 transition flex items-center gap-2">
+                  <i data-lucide="wand-2" class="w-4 h-4"></i>
+                  <span>GENERATE TP</span>
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Generated TP Result Workspace -->
+          <div id="tp-result-card" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
+              <div>
+                <h3 class="text-lg font-bold text-slate-900 dark:text-white">Daftar Tujuan Pembelajaran (Dapat Diedit)</h3>
+                <p id="tp-result-meta" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Belum ada TP yang disusun pada sesi ini.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="addManualTPRow()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/60 dark:hover:bg-blue-900/60 text-blue-700 dark:text-blue-300 transition flex items-center gap-1.5">
+                  <i data-lucide="plus" class="w-3.5 h-3.5"></i> Tambah TP Manual
+                </button>
+                <button type="button" onclick="saveGeneratedTPToBank()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition flex items-center gap-1.5">
+                  <i data-lucide="bookmark-plus" class="w-3.5 h-3.5"></i> Simpan ke Bank TP
+                </button>
+                <button type="button" onclick="sendGeneratedTPToATP()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 dark:bg-blue-600 dark:hover:bg-blue-700 text-white transition flex items-center gap-1.5">
+                  <i data-lucide="git-branch" class="w-3.5 h-3.5"></i> Kirim ke ATP
+                </button>
+              </div>
+            </div>
+
+            <!-- TP Items List -->
+            <div id="tp-items-container" class="space-y-2.5">
+              <div class="text-center py-8 px-4 rounded-xl border border-dashed border-slate-200 dark:border-slate-700 text-sm text-slate-500 dark:text-slate-400">
+                Masukkan CP lalu klik <strong>GENERATE TP</strong>, atau klik <strong>Tambah TP Manual</strong> untuk menyusun butir TP secara langsung.
+              </div>
+            </div>
+
+            <!-- Document Action Toolbar for TP -->
+            <div id="tp-doc-toolbar" class="pt-4 border-t border-slate-100 dark:border-slate-800"></div>
+          </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- 3. BANK TUJUAN PEMBELAJARAN & CP VIEW                     -->
+        <!-- ========================================================= -->
+        <section id="view-bank-tp" class="hidden space-y-6">
+          <!-- Top Bar: Import / Export / Add -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs space-y-5">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div>
+                <h2 class="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <i data-lucide="database" class="w-5 h-5 text-emerald-600"></i>
+                  Bank Tujuan Pembelajaran & Data CP
+                </h2>
+                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+                  Kelola CP dan Bank TP secara mandiri per jenjang, fase, kelas, semester, mata pelajaran, dan elemen. Mendukung impor Excel/CSV.
+                </p>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="downloadImportTemplateCSV()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition flex items-center gap-1.5">
+                  <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> Template CSV
+                </button>
+                <label class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition flex items-center gap-1.5 cursor-pointer">
+                  <i data-lucide="upload" class="w-3.5 h-3.5"></i> Impor Excel/CSV
+                  <input type="file" accept=".xlsx,.xls,.csv" onchange="handleBankSpreadsheetImport(event)" class="hidden" />
+                </label>
+                <button type="button" onclick="toggleAddBankForm()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white transition flex items-center gap-1.5">
+                  <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> Tambah TP / CP
+                </button>
+              </div>
+            </div>
+
+            <!-- Manual Add CP / Bank TP Form -->
+            <div id="bank-add-form-wrapper" class="hidden p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-4">
+              <div class="flex items-center justify-between">
+                <h3 id="bank-form-title" class="text-sm font-bold text-slate-900 dark:text-white">Tambah Data Bank TP / CP Manual</h3>
+                <button type="button" onclick="toggleAddBankForm(false)" class="text-xs text-slate-500 hover:text-slate-800 dark:hover:text-white">Tutup</button>
+              </div>
+              <form id="bank-entry-form" onsubmit="handleSaveBankEntry(event)" class="space-y-4">
+                <input type="hidden" id="bank-edit-id" />
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  <div>
+                    <label class="block text-xs font-semibold mb-1">Jenis Data *</label>
+                    <select id="bank-entry-type" class="w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700">
+                      <option value="tp">Tujuan Pembelajaran (TP)</option>
+                      <option value="cp">Capaian Pembelajaran (CP)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold mb-1">Jenjang *</label>
+                    <select id="bank-entry-jenjang" required class="w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700">
+                      <option value="SD">SD</option>
+                      <option value="SMP">SMP</option>
+                      <option value="SMA/SMK">SMA/SMK</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold mb-1">Fase *</label>
+                    <select id="bank-entry-fase" required class="w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700">
+                      <option value="Fase A">Fase A</option>
+                      <option value="Fase B">Fase B</option>
+                      <option value="Fase C">Fase C</option>
+                      <option value="Fase D">Fase D</option>
+                      <option value="Fase E">Fase E</option>
+                      <option value="Fase F">Fase F</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold mb-1">Kelas *</label>
+                    <input id="bank-entry-kelas" type="text" required placeholder="Contoh: Kelas 4" class="w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold mb-1">Semester *</label>
+                    <select id="bank-entry-semester" required class="w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700">
+                      <option value="Semester 1">Semester 1</option>
+                      <option value="Semester 2">Semester 2</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold mb-1">Mata Pelajaran *</label>
+                    <input id="bank-entry-mapel" type="text" required placeholder="Contoh: Matematika" class="w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold mb-1">Elemen *</label>
+                    <input id="bank-entry-elemen" type="text" required placeholder="Contoh: Bilangan" class="w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold mb-1">Alokasi JP</label>
+                    <input id="bank-entry-jp" type="number" min="1" max="200" value="6" class="w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700" />
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold mb-1">Isi Teks TP / CP *</label>
+                  <textarea id="bank-entry-text" rows="2" required placeholder="Tuliskan redaksi Tujuan Pembelajaran atau Capaian Pembelajaran..." class="w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700"></textarea>
+                </div>
+                <div class="flex justify-end gap-2">
+                  <button type="button" onclick="resetBankForm()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200">Reset Form</button>
+                  <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white">Simpan ke Bank</button>
+                </div>
+              </form>
+            </div>
+
+            <!-- Filter Bar -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-2.5 pt-2">
+              <input id="bank-filter-search" oninput="renderBankLists()" type="text" placeholder="Cari kata kunci..." class="col-span-2 sm:col-span-3 lg:col-span-2 px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 outline-none" />
+              <select id="bank-filter-jenjang" onchange="renderBankLists()" class="px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 outline-none">
+                <option value="">Semua Jenjang</option>
+                <option value="SD">SD</option>
+                <option value="SMP">SMP</option>
+                <option value="SMA/SMK">SMA/SMK</option>
+              </select>
+              <select id="bank-filter-fase" onchange="renderBankLists()" class="px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 outline-none">
+                <option value="">Semua Fase</option>
+                <option value="Fase A">Fase A</option>
+                <option value="Fase B">Fase B</option>
+                <option value="Fase C">Fase C</option>
+                <option value="Fase D">Fase D</option>
+                <option value="Fase E">Fase E</option>
+                <option value="Fase F">Fase F</option>
+              </select>
+              <select id="bank-filter-semester" onchange="renderBankLists()" class="px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 outline-none">
+                <option value="">Semua Semester</option>
+                <option value="Semester 1">Semester 1</option>
+                <option value="Semester 2">Semester 2</option>
+              </select>
+              <input id="bank-filter-mapel" oninput="renderBankLists()" type="text" placeholder="Filter Mapel" class="px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 outline-none" />
+              <input id="bank-filter-elemen" oninput="renderBankLists()" type="text" placeholder="Filter Elemen" class="px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 outline-none" />
+            </div>
+          </div>
+
+          <!-- Saved CP Section -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-base font-bold text-slate-900 dark:text-white">Daftar Capaian Pembelajaran (CP) Tersimpan</h3>
+              <span id="cp-list-count-badge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300">0 CP</span>
+            </div>
+            <div id="bank-cp-list" class="space-y-3"></div>
+          </div>
+
+          <!-- Saved TP Bank Section -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-base font-bold text-slate-900 dark:text-white">Daftar Bank Tujuan Pembelajaran (TP)</h3>
+              <div class="flex items-center gap-2">
+                <span id="tp-bank-count-badge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300">0 TP</span>
+                <button type="button" onclick="sendFilteredBankTPToATP()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white transition">
+                  Kirim Hasil Filter ke ATP
+                </button>
+              </div>
+            </div>
+            <div id="bank-tp-list" class="space-y-3"></div>
+            <div id="bank-doc-toolbar" class="pt-4 border-t border-slate-100 dark:border-slate-800"></div>
+          </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- 4. GENERATOR ATP VIEW                                     -->
+        <!-- ========================================================= -->
+        <section id="view-generator-atp" class="hidden space-y-6">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs space-y-5">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
+              <div>
+                <h2 class="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <i data-lucide="git-branch" class="w-5 h-5 text-blue-600"></i>
+                  Generator Alur Tujuan Pembelajaran (ATP)
+                </h2>
+                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+                  Susun urutan TP secara logis berdasarkan elemen, atur urutan alur, tentukan alokasi waktu (JP), lalu edit atau cetak.
+                </p>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="importAllTPFromBankToATP()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 transition flex items-center gap-1.5">
+                  <i data-lucide="download-cloud" class="w-3.5 h-3.5"></i> Ambil dari Bank TP
+                </button>
+                <button type="button" onclick="sortATPLogicallyByElement()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white transition flex items-center gap-1.5">
+                  <i data-lucide="list-ordered" class="w-3.5 h-3.5"></i> Susun Logis per Elemen
+                </button>
+                <button type="button" onclick="addATPManualItem()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition flex items-center gap-1.5">
+                  <i data-lucide="plus" class="w-3.5 h-3.5"></i> Tambah Baris ATP
+                </button>
+              </div>
+            </div>
+
+            <!-- ATP Metadata -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div>
+                <label class="block text-xs font-semibold mb-1">Tahun Pelajaran</label>
+                <input id="atp-meta-tapel" oninput="updateATPHeaderMeta()" type="text" class="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">Kelas / Fase</label>
+                <input id="atp-meta-kelas" oninput="updateATPHeaderMeta()" type="text" placeholder="Contoh: Kelas 4 / Fase B" class="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">Mata Pelajaran</label>
+                <input id="atp-meta-mapel" oninput="updateATPHeaderMeta()" type="text" placeholder="Contoh: Matematika" class="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">Semester</label>
+                <select id="atp-meta-semester" onchange="updateATPHeaderMeta()" class="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
+                  <option value="Semester 1">Semester 1</option>
+                  <option value="Semester 2">Semester 2</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- ATP Editable Table -->
+            <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-blue-50 dark:bg-slate-800/90 text-slate-700 dark:text-slate-200 text-xs font-bold border-b border-slate-200 dark:border-slate-700">
+                    <th class="py-3 px-3 w-14 text-center">No</th>
+                    <th class="py-3 px-3 w-40">Elemen</th>
+                    <th class="py-3 px-3">Tujuan Pembelajaran (Alur Berurutan)</th>
+                    <th class="py-3 px-3 w-28 text-center">Alokasi (JP)</th>
+                    <th class="py-3 px-3 w-28 text-center no-print">Urutan / Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="atp-table-body" class="divide-y divide-slate-100 dark:divide-slate-800 text-xs sm:text-sm"></tbody>
+                <tfoot>
+                  <tr class="bg-emerald-50/70 dark:bg-emerald-950/30 font-bold text-slate-800 dark:text-slate-100 text-xs sm:text-sm">
+                    <td colspan="3" class="py-3 px-3 text-right">Total Alokasi Waktu ATP:</td>
+                    <td id="atp-total-jp" class="py-3 px-3 text-center text-emerald-700 dark:text-emerald-400">0 JP</td>
+                    <td class="no-print"></td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+              <button type="button" onclick="syncATPToProtaAndProsem()" class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition flex items-center gap-1.5">
+                <i data-lucide="arrow-right-circle" class="w-4 h-4"></i> Gunakan ATP untuk Prota & Prosem
+              </button>
+              <div id="atp-doc-toolbar" class="flex-1"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- 5. GENERATOR PROTA (PROGRAM TAHUNAN) VIEW                 -->
+        <!-- ========================================================= -->
+        <section id="view-generator-prota" class="hidden space-y-6">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs space-y-5">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
+              <div>
+                <h2 class="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <i data-lucide="calendar-range" class="w-5 h-5 text-emerald-600"></i>
+                  Generator Program Tahunan (PROTA)
+                </h2>
+                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+                  Susun distribusi materi dan TP selama satu tahun pelajaran berdasarkan ATP serta alokasi waktu per semester.
+                </p>
+              </div>
+              <button type="button" onclick="buildProtaFromATP()" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-gradient-to-r from-blue-600 to-emerald-600 hover:from-blue-700 hover:to-emerald-700 text-white shadow-sm transition flex items-center gap-1.5 self-start">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Susun Prota dari ATP
+              </button>
+            </div>
+
+            <!-- Prota Filters -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div>
+                <label class="block text-xs font-semibold mb-1">Tahun Pelajaran</label>
+                <input id="prota-tapel" oninput="renderProtaTable()" type="text" class="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">Kelas</label>
+                <input id="prota-kelas" oninput="renderProtaTable()" type="text" placeholder="Contoh: Kelas 4" class="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">Mata Pelajaran</label>
+                <input id="prota-mapel" oninput="renderProtaTable()" type="text" placeholder="Contoh: Matematika" class="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">Tampilan Semester</label>
+                <select id="prota-semester-filter" onchange="renderProtaTable()" class="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
+                  <option value="Semua">Semua Semester (1 & 2)</option>
+                  <option value="Semester 1">Semester 1</option>
+                  <option value="Semester 2">Semester 2</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Prota Table -->
+            <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-emerald-50 dark:bg-slate-800/90 text-slate-700 dark:text-slate-200 text-xs font-bold border-b border-slate-200 dark:border-slate-700">
+                    <th class="py-3 px-3 w-14 text-center">No</th>
+                    <th class="py-3 px-3 w-36">Semester</th>
+                    <th class="py-3 px-3 w-44">Materi Pokok / Elemen</th>
+                    <th class="py-3 px-3">Tujuan Pembelajaran (TP)</th>
+                    <th class="py-3 px-3 w-28 text-center">Alokasi (JP)</th>
+                    <th class="py-3 px-3 w-16 text-center no-print">Hapus</th>
+                  </tr>
+                </thead>
+                <tbody id="prota-table-body" class="divide-y divide-slate-100 dark:divide-slate-800 text-xs sm:text-sm"></tbody>
+                <tfoot>
+                  <tr class="bg-blue-50/70 dark:bg-blue-950/30 font-bold text-slate-800 dark:text-slate-100 text-xs sm:text-sm">
+                    <td colspan="4" class="py-3 px-3 text-right">Total Jam Pelajaran Tahunan:</td>
+                    <td id="prota-total-jp" class="py-3 px-3 text-center text-blue-700 dark:text-blue-400">0 JP</td>
+                    <td class="no-print"></td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+
+            <div id="prota-doc-toolbar" class="pt-4 border-t border-slate-100 dark:border-slate-800"></div>
+          </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- 6. GENERATOR PROSEM (PROGRAM SEMESTER) VIEW               -->
+        <!-- ========================================================= -->
+        <section id="view-generator-prosem" class="hidden space-y-6">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs space-y-5">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
+              <div>
+                <h2 class="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <i data-lucide="calendar-days" class="w-5 h-5 text-blue-600"></i>
+                  Generator Program Semester (PROSEM)
+                </h2>
+                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+                  Petakan TP dari ATP ke dalam bulan dan minggu efektif pembelajaran per semester 1 atau 2.
+                </p>
+              </div>
+              <button type="button" onclick="buildProsemFromATP()" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-gradient-to-r from-blue-600 to-emerald-600 hover:from-blue-700 hover:to-emerald-700 text-white shadow-sm transition flex items-center gap-1.5 self-start">
+                <i data-lucide="calendar-plus" class="w-3.5 h-3.5"></i> Susun Prosem Otomatis
+              </button>
+            </div>
+
+            <!-- Prosem Settings -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+              <div>
+                <label class="block text-xs font-semibold mb-1">Tahun Pelajaran</label>
+                <input id="prosem-tapel" oninput="renderProsemTable()" type="text" class="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">Kelas</label>
+                <input id="prosem-kelas" oninput="renderProsemTable()" type="text" placeholder="Contoh: Kelas 4" class="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">Mata Pelajaran</label>
+                <input id="prosem-mapel" oninput="renderProsemTable()" type="text" placeholder="Contoh: Matematika" class="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">Semester</label>
+                <select id="prosem-semester" onchange="buildProsemFromATP()" class="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
+                  <option value="Semester 1">Semester 1 (Jul - Des)</option>
+                  <option value="Semester 2">Semester 2 (Jan - Jun)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">JP per Minggu</label>
+                <input id="prosem-jp-per-week" onchange="buildProsemFromATP()" type="number" min="1" max="20" value="4" class="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700" />
+              </div>
+            </div>
+
+            <!-- Kalender Info Banner -->
+            <div id="prosem-calendar-info" class="p-3.5 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/70 text-xs text-blue-800 dark:text-blue-200 flex flex-wrap items-center justify-between gap-2">
+              <span id="prosem-calendar-summary">Minggu efektif semester diambil dari kalkulator Kalender & Minggu Efektif.</span>
+              <button type="button" onclick="navigateTo('kalender')" class="font-semibold underline hover:text-blue-600">Atur Kalender</button>
+            </div>
+
+            <!-- Prosem Table -->
+            <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-blue-50 dark:bg-slate-800/90 text-slate-700 dark:text-slate-200 text-xs font-bold border-b border-slate-200 dark:border-slate-700">
+                    <th class="py-3 px-3 w-14 text-center">No</th>
+                    <th class="py-3 px-3 w-32">Bulan</th>
+                    <th class="py-3 px-3 w-36">Minggu Ke-</th>
+                    <th class="py-3 px-3">Tujuan Pembelajaran / Materi</th>
+                    <th class="py-3 px-3 w-24 text-center">JP</th>
+                    <th class="py-3 px-3 w-16 text-center no-print">Hapus</th>
+                  </tr>
+                </thead>
+                <tbody id="prosem-table-body" class="divide-y divide-slate-100 dark:divide-slate-800 text-xs sm:text-sm"></tbody>
+                <tfoot>
+                  <tr class="bg-emerald-50/70 dark:bg-emerald-950/30 font-bold text-slate-800 dark:text-slate-100 text-xs sm:text-sm">
+                    <td colspan="4" class="py-3 px-3 text-right">Total JP Semester:</td>
+                    <td id="prosem-total-jp" class="py-3 px-3 text-center text-emerald-700 dark:text-emerald-400">0 JP</td>
+                    <td class="no-print"></td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+
+            <div id="prosem-doc-toolbar" class="pt-4 border-t border-slate-100 dark:border-slate-800"></div>
+          </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- 7. KALENDER DAN MINGGU EFEKTIF VIEW                       -->
+        <!-- ========================================================= -->
+        <section id="view-kalender" class="hidden space-y-6">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs space-y-5">
+            <div>
+              <h2 class="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="calendar-check-2" class="w-5 h-5 text-emerald-600"></i>
+                Kalender Pendidikan & Perhitungan Minggu Efektif
+              </h2>
+              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+                Hitung hari belajar efektif dan jumlah minggu efektif (Senin–Jumat atau Senin–Sabtu) dengan memasukkan hari libur nasional dan libur sekolah.
+              </p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div>
+                <label class="block text-xs font-semibold mb-1">Tahun Pelajaran</label>
+                <input id="kal-tapel" type="text" class="w-full px-3 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">Hari Sekolah per Minggu</label>
+                <select id="kal-school-days" class="w-full px-3 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
+                  <option value="5">5 Hari (Senin - Jumat)</option>
+                  <option value="6">6 Hari (Senin - Sabtu)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">Awal Semester 1</label>
+                <input id="kal-s1-start" type="date" class="w-full px-3 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">Akhir Semester 1</label>
+                <input id="kal-s1-end" type="date" class="w-full px-3 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">Awal Semester 2</label>
+                <input id="kal-s2-start" type="date" class="w-full px-3 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">Akhir Semester 2</label>
+                <input id="kal-s2-end" type="date" class="w-full px-3 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700" />
+              </div>
+              <div class="sm:col-span-2 flex items-end">
+                <button type="button" onclick="calculateAndSaveCalendar()" class="w-full px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-emerald-600 hover:from-blue-700 hover:to-emerald-700 text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-2">
+                  <i data-lucide="calculator" class="w-4 h-4"></i> Hitung & Simpan Minggu Efektif
+                </button>
+              </div>
+            </div>
+
+            <!-- Holiday Manager -->
+            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-3">
+              <h3 class="text-sm font-bold text-slate-900 dark:text-white">Daftar Hari Libur Nasional & Libur Sekolah</h3>
+              <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                <input id="holiday-date" type="date" class="px-3 py-2 rounded-xl text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700" />
+                <select id="holiday-type" class="px-3 py-2 rounded-xl text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700">
+                  <option value="Libur Nasional">Libur Nasional</option>
+                  <option value="Libur Sekolah / Jeda">Libur Sekolah / Jeda</option>
+                </select>
+                <input id="holiday-desc" type="text" placeholder="Keterangan libur (mis: Tahun Baru)" class="px-3 py-2 rounded-xl text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700" />
+                <button type="button" onclick="addHolidayEntry()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white transition">
+                  + Tambah Libur
+                </button>
+              </div>
+
+              <div id="holidays-list" class="flex flex-wrap gap-2 pt-1"></div>
+            </div>
+
+            <!-- Calculation Results -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+              <div class="p-4 rounded-2xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/70">
+                <span class="text-xs font-semibold text-blue-700 dark:text-blue-300">Semester 1 (Ganjil)</span>
+                <p id="kal-res-s1-weeks" class="text-2xl font-extrabold text-blue-900 dark:text-white mt-1">0 Minggu Efektif</p>
+                <p id="kal-res-s1-days" class="text-xs text-blue-700/80 dark:text-blue-300/80 mt-0.5">0 Hari Efektif</p>
+              </div>
+
+              <div class="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70">
+                <span class="text-xs font-semibold text-emerald-700 dark:text-emerald-300">Semester 2 (Genap)</span>
+                <p id="kal-res-s2-weeks" class="text-2xl font-extrabold text-emerald-900 dark:text-white mt-1">0 Minggu Efektif</p>
+                <p id="kal-res-s2-days" class="text-xs text-emerald-700/80 dark:text-emerald-300/80 mt-0.5">0 Hari Efektif</p>
+              </div>
+
+              <div class="p-4 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                <span class="text-xs font-semibold text-slate-600 dark:text-slate-300">Total 1 Tahun Pelajaran</span>
+                <p id="kal-res-total-weeks" class="text-2xl font-extrabold text-slate-900 dark:text-white mt-1">0 Minggu Efektif</p>
+                <p id="kal-res-total-days" class="text-xs text-slate-600 dark:text-slate-400 mt-0.5">0 Hari Efektif</p>
+              </div>
+            </div>
+
+            <div id="kalender-doc-toolbar" class="pt-4 border-t border-slate-100 dark:border-slate-800"></div>
+          </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- 8. DOKUMEN SAYA VIEW                                      -->
+        <!-- ========================================================= -->
+        <section id="view-dokumen" class="hidden space-y-6">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs space-y-5">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
+              <div>
+                <h2 class="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <i data-lucide="folder-check" class="w-5 h-5 text-blue-600"></i>
+                  Dokumen Saya – Pratinjau & Ekspor Perangkat
+                </h2>
+                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+                  Pilih jenis dokumen perangkat pembelajaran untuk menyalin teks, mencetak, atau mengunduh ke PDF, Word (.doc), dan Excel (.xlsx).
+                </p>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <select id="dokumen-type-select" onchange="renderDocumentPreview()" class="px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 outline-none">
+                  <option value="tp">Dokumen Tujuan Pembelajaran (TP)</option>
+                  <option value="atp">Dokumen Alur Tujuan Pembelajaran (ATP)</option>
+                  <option value="prota">Dokumen Program Tahunan (Prota)</option>
+                  <option value="prosem">Dokumen Program Semester (Prosem)</option>
+                  <option value="kalender">Dokumen Minggu Efektif</option>
+                </select>
+                <button type="button" onclick="openIdentityModal()" class="px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 transition">
+                  Edit Kop & Tanda Tangan
+                </button>
+              </div>
+            </div>
+
+            <div id="dokumen-main-toolbar"></div>
+
+            <!-- Live Printable Document Sheet -->
+            <div id="document-preview-wrapper" class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white text-slate-900 p-6 sm:p-8 shadow-inner overflow-x-auto">
+              <div id="document-sheet-content"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- 9. PANDUAN PENGGUNAAN VIEW                                -->
+        <!-- ========================================================= -->
+        <section id="view-panduan" class="hidden space-y-6">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs space-y-6">
+            <div>
+              <h2 class="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="book-open-check" class="w-5 h-5 text-emerald-600"></i>
+                Panduan Penggunaan GURU SMART TP
+              </h2>
+              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+                Ikuti langkah berurutan berikut untuk menyusun perangkat pembelajaran Kurikulum Merdeka secara rapi dan sistematis.
+              </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold mb-2">1</span>
+                <h3 class="font-bold text-sm text-slate-900 dark:text-white">Mengisi Identitas Sekolah & Guru</h3>
+                <p class="text-xs text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
+                  Klik ikon sekolah atau tombol <strong>Ubah</strong> di profil kiri atas untuk mengisi nama sekolah, nama guru, NIP, kepala sekolah, dan tahun pelajaran. Identitas ini otomatis tampil pada kop dokumen dan tanda tangan.
+                </p>
+              </div>
+
+              <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold mb-2">2</span>
+                <h3 class="font-bold text-sm text-slate-900 dark:text-white">Memilih Jenjang, Fase, Kelas & Mapel</h3>
+                <p class="text-xs text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
+                  Pada menu <strong>Generator TP</strong> atau <strong>Bank TP</strong>, tentukan jenjang (SD, SMP, SMA/SMK), fase (Fase A–F), kelas, semester, mata pelajaran, serta elemen pembelajaran.
+                </p>
+              </div>
+
+              <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-emerald-600 text-white text-xs font-bold mb-2">3</span>
+                <h3 class="font-bold text-sm text-slate-900 dark:text-white">Memasukkan atau Mengimpor CP</h3>
+                <p class="text-xs text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
+                  Tempelkan teks Capaian Pembelajaran (CP) langsung pada Generator TP atau simpan/impor CP dan TP dari file Excel/CSV melalui menu <strong>Bank TP</strong>.
+                </p>
+              </div>
+
+              <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-emerald-600 text-white text-xs font-bold mb-2">4</span>
+                <h3 class="font-bold text-sm text-slate-900 dark:text-white">Menghasilkan & Mengedit TP</h3>
+                <p class="text-xs text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
+                  Klik <strong>GENERATE TP</strong> (menggunakan Mode Bank Lokal atau Mode AI). Setiap TP dapat diedit langsung, ditambah manual, dihapus, disusun ulang, lalu disimpan ke Bank TP.
+                </p>
+              </div>
+
+              <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold mb-2">5</span>
+                <h3 class="font-bold text-sm text-slate-900 dark:text-white">Menyusun ATP</h3>
+                <p class="text-xs text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
+                  Kirim TP ke <strong>Generator ATP</strong>, susun urutan logis per elemen, atur alokasi JP tiap TP, dan ubah posisi baris naik/turun sesuai kebutuhan pembelajaran.
+                </p>
+              </div>
+
+              <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-emerald-600 text-white text-xs font-bold mb-2">6</span>
+                <h3 class="font-bold text-sm text-slate-900 dark:text-white">Menghitung Minggu Efektif, Prota & Prosem</h3>
+                <p class="text-xs text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
+                  Atur tanggal semester dan hari libur di <strong>Minggu Efektif</strong>, lalu susun <strong>Program Tahunan (Prota)</strong> dan <strong>Program Semester (Prosem)</strong> berbasis ATP.
+                </p>
+              </div>
+
+              <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 md:col-span-2">
+                <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-blue-700 text-white text-xs font-bold mb-2">7</span>
+                <h3 class="font-bold text-sm text-slate-900 dark:text-white">Menyalin, Mencetak & Mengunduh Dokumen</h3>
+                <p class="text-xs text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
+                  Gunakan tombol aksi dokumen pada setiap modul atau di <strong>Dokumen Saya</strong> untuk menyalin hasil, mencetak langsung, atau mengunduh file <strong>PDF</strong>, <strong>Word (.doc)</strong>, dan <strong>Excel (.xlsx)</strong>. Seluruh data tersimpan otomatis di browser perangkat Anda (LocalStorage) dan dapat dicadangkan via Ekspor/Impor JSON.
+                </p>
+              </div>
+            </div>
+
+            <!-- Developer Profile Card -->
+            <div class="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-blue-50 to-emerald-50 dark:from-slate-800/80 dark:to-slate-800/60 border border-blue-100 dark:border-slate-700/80 flex flex-col sm:flex-row items-center gap-4">
+              <img
+                src="https://iili.io/oonGj5X.jpg"
+                alt="Foto Pengembang Eti, S.Pd.SD"
+                onerror="this.onerror=null;this.src='https://placehold.co/96x96/1d4ed8/ffffff?text=Eti';"
+                class="w-20 h-20 rounded-2xl object-cover border-2 border-white dark:border-slate-700 shadow-sm shrink-0"
+              />
+              <div class="text-center sm:text-left space-y-1">
+                <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300">
+                  Pengembang Aplikasi
+                </span>
+                <h3 class="text-base font-extrabold text-slate-900 dark:text-white">Eti, S.Pd.SD</h3>
+                <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                  Inisiator &amp; pengembang <strong>GURU SMART TP</strong> untuk membantu pendidik menyusun perangkat pembelajaran Kurikulum Merdeka secara praktis dan terstruktur.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+
+      <!-- Footer -->
+      <footer class="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 sm:px-6 py-4 text-xs text-slate-500 dark:text-slate-400 flex flex-col sm:flex-row items-center justify-between gap-2 no-print">
+        <div class="flex items-center gap-2.5">
+          <img
+            src="https://iili.io/oonGj5X.jpg"
+            alt="Eti, S.Pd.SD"
+            onerror="this.onerror=null;this.src='https://placehold.co/40x40/1d4ed8/ffffff?text=E';"
+            class="w-7 h-7 rounded-full object-cover border border-slate-200 dark:border-slate-700 shrink-0"
+          />
+          <div>
+            <strong class="text-slate-700 dark:text-slate-200">GURU SMART TP</strong> – Dikembangkan oleh <strong class="text-slate-700 dark:text-slate-200">Eti, S.Pd.SD</strong>.
+          </div>
+        </div>
+        <div>
+          Penyimpanan lokal browser (LocalStorage) • Siap diunggah ke GitHub &amp; Vercel.
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- IDENTITY MODAL (SCHOOL, TEACHER, PRINCIPAL, TAPEL)        -->
+  <!-- ========================================================= -->
+  <div id="identity-modal" class="fixed inset-0 z-[95] hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 no-print">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+        <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+          <i data-lucide="school" class="w-4 h-4 text-blue-600"></i>
+          Identitas Sekolah & Guru
+        </h3>
+        <button onclick="closeIdentityModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form id="identity-form" onsubmit="saveIdentityForm(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold mb-1">Logo Sekolah (Opsional - PNG/JPG/WebP, maks. 1 MB)</label>
+          <div class="flex items-center gap-3 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+            <div class="w-14 h-14 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 flex items-center justify-center overflow-hidden shrink-0">
+              <img id="id-logo-preview" src="" alt="Preview Logo Sekolah" class="hidden w-full h-full object-contain" />
+              <i id="id-logo-placeholder" data-lucide="image" class="w-6 h-6 text-slate-400"></i>
+            </div>
+            <div class="flex-1 min-w-0 space-y-1.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <label class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white transition cursor-pointer">
+                  Pilih Logo
+                  <input id="id-logo-file" type="file" accept="image/png,image/jpeg,image/webp" onchange="handleSchoolLogoUpload(event)" class="hidden" />
+                </label>
+                <button id="id-logo-remove-btn" type="button" onclick="removeSchoolLogoDraft()" class="hidden px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-red-50 hover:bg-red-100 dark:bg-red-950/50 text-red-600 dark:text-red-400 transition">
+                  Hapus Logo
+                </button>
+              </div>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">Muncul di kop dokumen, cetak, PDF, dan Word.</p>
+            </div>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Nama Satuan Pendidikan / Sekolah *</label>
+          <input id="id-school" type="text" required class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1">Nama Guru *</label>
+            <input id="id-teacher" type="text" required class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">NIP Guru (Opsional)</label>
+            <input id="id-teacher-nip" type="text" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1">Nama Kepala Sekolah</label>
+            <input id="id-principal" type="text" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">NIP Kepala Sekolah (Opsional)</label>
+            <input id="id-principal-nip" type="text" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1">Tahun Pelajaran *</label>
+            <input id="id-tapel" type="text" required placeholder="2026/2027" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Kota / Tanggal Tanda Tangan</label>
+            <input id="id-city-date" type="text" placeholder="Banjar, Juli 2026" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700" />
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3">
+          <button type="button" onclick="closeIdentityModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
+            Batal
+          </button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white">
+            Simpan Identitas
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Dedicated Clean Print Container -->
+  <div id="print-area" class="hidden"></div>
+
+  <!-- ========================================================= -->
+  <!-- APPLICATION JAVASCRIPT                                    -->
+  <!-- ========================================================= -->
+  <script>
+    /**
+     * GURU SMART TP - Application State & Logic
+     * Single-file self-contained implementation using LocalStorage.
+     */
+    const STORAGE_KEY = 'guru_smart_tp_v1_state';
+
+    const DEFAULT_STATE = {
+      theme: 'light',
+      generatorMode: 'local', // 'local' | 'ai'
+      aiConfig: {
+        endpoint: '',
+        apiKey: '',
+        model: 'gpt-4o-mini'
+      },
+      identity: {
+        school: 'SD Negeri Nusantara 01',
+        schoolLogo: '',
+        teacher: 'Budi Santoso, S.Pd.',
+        teacherNip: '',
+        principal: 'Hj. Rahmawati, M.Pd.',
+        principalNip: '',
+        tapel: '2026/2027',
+        cityDate: 'Banjar, Juli 2026'
+      },
+      cpList: [
+        {
+          id: 'cp-sample-1',
+          jenjang: 'SD',
+          fase: 'Fase B',
+          kelas: 'Kelas 4',
+          semester: 'Semester 1',
+          mapel: 'Matematika',
+          elemen: 'Bilangan',
+          text: 'Peserta didik menunjukkan pemahaman dan intuisi bilangan (number sense) pada bilangan cacah sampai 10.000; dapat membaca, menulis, menentukan nilai tempat, membandingkan, mengurutkan, serta melakukan komposisi dan dekomposisi bilangan tersebut.'
+        },
+        {
+          id: 'cp-sample-2',
+          jenjang: 'SMP',
+          fase: 'Fase D',
+          kelas: 'Kelas 7',
+          semester: 'Semester 1',
+          mapel: 'Informatika',
+          elemen: 'Berpikir Komputasional',
+          text: 'Peserta didik mampu menerapkan berpikir komputasional untuk menyelesaikan secara efisien persoalan komputasi yang mengandung struktur data, algoritma, dan representasi data.'
+        }
+      ],
+      bankTP: [
+        {
+          id: 'tp-sample-1',
+          jenjang: 'SD',
+          fase: 'Fase B',
+          kelas: 'Kelas 4',
+          semester: 'Semester 1',
+          mapel: 'Matematika',
+          elemen: 'Bilangan',
+          jp: 6,
+          text: 'Membaca dan menulis bilangan cacah sampai 10.000 dengan tepat.'
+        },
+        {
+          id: 'tp-sample-2',
+          jenjang: 'SD',
+          fase: 'Fase B',
+          kelas: 'Kelas 4',
+          semester: 'Semester 1',
+          mapel: 'Matematika',
+          elemen: 'Bilangan',
+          jp: 6,
+          text: 'Menentukan nilai tempat serta membandingkan bilangan sampai 10.000.'
+        },
+        {
+          id: 'tp-sample-3',
+          jenjang: 'SMP',
+          fase: 'Fase D',
+          kelas: 'Kelas 7',
+          semester: 'Semester 1',
+          mapel: 'Informatika',
+          elemen: 'Berpikir Komputasional',
+          jp: 8,
+          text: 'Menerapkan dekomposisi dan pola untuk memecahkan masalah sehari-hari.'
+        }
+      ],
+      currentTPDraft: {
+        jenjang: 'SD',
+        fase: 'Fase B',
+        kelas: 'Kelas 4',
+        semester: 'Semester 1',
+        mapel: 'Matematika',
+        elemen: 'Bilangan',
+        cpText: '',
+        items: []
+      },
+      atp: {
+        tapel: '2026/2027',
+        kelas: 'Kelas 4 / Fase B',
+        mapel: 'Matematika',
+        semester: 'Semester 1',
+        items: [
+          {
+            id: 'atp-1',
+            elemen: 'Bilangan',
+            tp: 'Membaca dan menulis bilangan cacah sampai 10.000 dengan tepat.',
+            jp: 6
+          },
+          {
+            id: 'atp-2',
+            elemen: 'Bilangan',
+            tp: 'Menentukan nilai tempat serta membandingkan bilangan sampai 10.000.',
+            jp: 6
+          }
+        ]
+      },
+      prota: {
+        tapel: '2026/2027',
+        kelas: 'Kelas 4',
+        mapel: 'Matematika',
+        semesterFilter: 'Semua',
+        items: [
+          {
+            id: 'prota-1',
+            semester: 'Semester 1',
+            materi: 'Bilangan Cacah s.d. 10.000',
+            tp: 'Membaca dan menulis bilangan cacah sampai 10.000 dengan tepat.',
+            jp: 6
+          },
+          {
+            id: 'prota-2',
+            semester: 'Semester 1',
+            materi: 'Nilai Tempat & Perbandingan',
+            tp: 'Menentukan nilai tempat serta membandingkan bilangan sampai 10.000.',
+            jp: 6
+          }
+        ]
+      },
+      prosem: {
+        tapel: '2026/2027',
+        kelas: 'Kelas 4',
+        mapel: 'Matematika',
+        semester: 'Semester 1',
+        jpPerWeek: 4,
+        items: [
+          {
+            id: 'prosem-1',
+            bulan: 'Juli',
+            minggu: 'Minggu ke-1 s.d. 2',
+            tp: 'Membaca dan menulis bilangan cacah sampai 10.000 dengan tepat.',
+            jp: 6
+          },
+          {
+            id: 'prosem-2',
+            bulan: 'Agustus',
+            minggu: 'Minggu ke-3 s.d. 4',
+            tp: 'Menentukan nilai tempat serta membandingkan bilangan sampai 10.000.',
+            jp: 6
+          }
+        ]
+      },
+      calendar: {
+        tapel: '2026/2027',
+        schoolDaysPerWeek: 5,
+        s1Start: '2026-07-13',
+        s1End: '2026-12-18',
+        s2Start: '2027-01-04',
+        s2End: '2027-06-19',
+        holidays: [
+          { id: 'hol-1', date: '2026-08-17', type: 'Libur Nasional', desc: 'Proklamasi Kemerdekaan RI' },
+          { id: 'hol-2', date: '2026-12-25', type: 'Libur Nasional', desc: 'Hari Raya Natal' },
+          { id: 'hol-3', date: '2027-01-01', type: 'Libur Nasional', desc: 'Tahun Baru Masehi' }
+        ],
+        summary: {
+          s1Days: 108,
+          s1Weeks: 21,
+          s2Days: 115,
+          s2Weeks: 23,
+          totalDays: 223,
+          totalWeeks: 44
+        }
+      }
+    };
+
+    let state = loadState();
+    let currentRoute = 'dashboard';
+    let confirmCallback = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        return deepMerge(structuredClone(DEFAULT_STATE), parsed);
+      } catch (err) {
+        console.error('Gagal memuat state dari LocalStorage:', err);
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        updateDashboardStats();
+      } catch (err) {
+        showToast('Gagal menyimpan data ke LocalStorage. Kapasitas penyimpanan mungkin penuh.', 'error');
+      }
+    }
+
+    function deepMerge(target, source) {
+      for (const key in source) {
+        if (source[key] !== null && typeof source[key] === 'object' && !Array.isArray(source[key])) {
+          if (!target[key]) target[key] = {};
+          deepMerge(target[key], source[key]);
+        } else if (source[key] !== undefined) {
+          target[key] = source[key];
+        }
+      }
+      return target;
+    }
+
+    function uid(prefix = 'id') {
+      return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    function escapeHTML(str = '') {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    /* ========================================================= */
+    /* TOAST & CONFIRMATION MODAL                                */
+    /* ========================================================= */
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const styles = {
+        success: 'bg-emerald-600 text-white border-emerald-500',
+        error: 'bg-red-600 text-white border-red-500',
+        info: 'bg-blue-600 text-white border-blue-500'
+      };
+      const icon = type === 'error' ? 'alert-circle' : type === 'info' ? 'info' : 'check-circle-2';
+
+      el.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border text-xs sm:text-sm font-medium shadow-lg transition-all duration-200 ${styles[type] || styles.info}`;
+      el.innerHTML = `<i data-lucide="${icon}" class="w-4 h-4 shrink-0"></i><span class="flex-1">${escapeHTML(message)}</span>`;
+      container.appendChild(el);
+      lucide.createIcons();
+
+      setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => el.remove(), 220);
+      }, 3200);
+    }
+
+    function openConfirmModal(title, message, onConfirm) {
+      confirmCallback = onConfirm;
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeConfirmModal() {
+      confirmCallback = null;
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    document.getElementById('confirm-cancel-btn').addEventListener('click', closeConfirmModal);
+    document.getElementById('confirm-ok-btn').addEventListener('click', () => {
+      const fn = confirmCallback;
+      closeConfirmModal();
+      if (typeof fn === 'function') fn();
+    });
+
+    /* ========================================================= */
+    /* THEME & NAVIGATION                                        */
+    /* ========================================================= */
+    function applyTheme() {
+      const html = document.documentElement;
+      if (state.theme === 'dark') {
+        html.classList.add('dark');
+      } else {
+        html.classList.remove('dark');
+      }
+      lucide.createIcons();
+    }
+
+    function toggleTheme() {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      saveState();
+      applyTheme();
+      showToast(`Mode ${state.theme === 'dark' ? 'Gelap' : 'Terang'} diaktifkan`, 'info');
+    }
+
+    function toggleMobileSidebar(open) {
+      const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('sidebar-backdrop');
+      if (open) {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+      } else {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+    }
+
+    const ROUTE_TITLES = {
+      'dashboard': 'Dashboard',
+      'generator-tp': 'Generator Tujuan Pembelajaran (TP)',
+      'bank-tp': 'Bank TP & Capaian Pembelajaran',
+      'generator-atp': 'Generator Alur Tujuan Pembelajaran (ATP)',
+      'generator-prota': 'Generator Program Tahunan (Prota)',
+      'generator-prosem': 'Generator Program Semester (Prosem)',
+      'kalender': 'Kalender & Minggu Efektif',
+      'dokumen': 'Dokumen Saya',
+      'panduan': 'Panduan Penggunaan'
+    };
+
+    function navigateTo(route) {
+      if (!ROUTE_TITLES[route]) route = 'dashboard';
+      currentRoute = route;
+
+      // Hide all views
+      Object.keys(ROUTE_TITLES).forEach((key) => {
+        const viewEl = document.getElementById(`view-${key}`);
+        if (viewEl) viewEl.classList.add('hidden');
+      });
+
+      // Show active view
+      const activeView = document.getElementById(`view-${route}`);
+      if (activeView) activeView.classList.remove('hidden');
+
+      // Update header title
+      document.getElementById('top-page-title').textContent = ROUTE_TITLES[route];
+
+      // Update sidebar active state
+      document.querySelectorAll('.nav-item').forEach((btn) => {
+        const isActive = btn.dataset.nav === route;
+        btn.classList.toggle('bg-blue-600', isActive);
+        btn.classList.toggle('text-white', isActive);
+        btn.classList.toggle('shadow-sm', isActive);
+        btn.classList.toggle('text-slate-600', !isActive);
+        btn.classList.toggle('dark:text-slate-300', !isActive);
+        btn.classList.toggle('hover:bg-slate-100', !isActive);
+        btn.classList.toggle('dark:hover:bg-slate-800', !isActive);
+      });
+
+      // Refresh view-specific content
+      if (route === 'dashboard') updateDashboardStats();
+      if (route === 'generator-tp') syncGeneratorTPView();
+      if (route === 'bank-tp') renderBankLists();
+      if (route === 'generator-atp') renderATPView();
+      if (route === 'generator-prota') renderProtaView();
+      if (route === 'generator-prosem') renderProsemView();
+      if (route === 'kalender') renderKalenderView();
+      if (route === 'dokumen') renderDocumentPreview();
+
+      toggleMobileSidebar(false);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      lucide.createIcons();
+    }
+
+    /* ========================================================= */
+    /* IDENTITY MODAL                                            */
+    /* ========================================================= */
+    let draftSchoolLogo = '';
+
+    function syncIdentityLogoPreview(dataUrl) {
+      const imgEl = document.getElementById('id-logo-preview');
+      const iconEl = document.getElementById('id-logo-placeholder');
+      const removeBtn = document.getElementById('id-logo-remove-btn');
+      if (!imgEl || !iconEl || !removeBtn) return;
+
+      if (dataUrl) {
+        imgEl.src = dataUrl;
+        imgEl.classList.remove('hidden');
+        iconEl.classList.add('hidden');
+        removeBtn.classList.remove('hidden');
+      } else {
+        imgEl.src = '';
+        imgEl.classList.add('hidden');
+        iconEl.classList.remove('hidden');
+        removeBtn.classList.add('hidden');
+      }
+    }
+
+    function handleSchoolLogoUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+
+      if (!file.type.startsWith('image/')) {
+        showToast('Pilih berkas gambar valid (PNG, JPG, atau WebP).', 'error');
+        event.target.value = '';
+        return;
+      }
+
+      if (file.size > 1024 * 1024) {
+        showToast('Ukuran logo maksimal 1 MB agar penyimpanan lokal tetap optimal.', 'error');
+        event.target.value = '';
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        draftSchoolLogo = typeof e.target?.result === 'string' ? e.target.result : '';
+        syncIdentityLogoPreview(draftSchoolLogo);
+        lucide.createIcons();
+        showToast('Logo sekolah dimuat. Klik Simpan Identitas untuk menerapkan.', 'info');
+      };
+      reader.readAsDataURL(file);
+      event.target.value = '';
+    }
+
+    function removeSchoolLogoDraft() {
+      draftSchoolLogo = '';
+      syncIdentityLogoPreview('');
+      lucide.createIcons();
+      showToast('Logo sekolah dihapus dari draf.', 'info');
+    }
+
+    function updateIdentityDisplay() {
+      document.getElementById('sidebar-school-name').textContent = state.identity.school || 'Nama Sekolah Belum Diisi';
+      document.getElementById('sidebar-teacher-name').textContent = `${state.identity.teacher || 'Nama Guru'} • TP ${state.identity.tapel || '-'}`;
+    }
+
+    function openIdentityModal() {
+      draftSchoolLogo = state.identity.schoolLogo || '';
+      document.getElementById('id-school').value = state.identity.school || '';
+      document.getElementById('id-teacher').value = state.identity.teacher || '';
+      document.getElementById('id-teacher-nip').value = state.identity.teacherNip || '';
+      document.getElementById('id-principal').value = state.identity.principal || '';
+      document.getElementById('id-principal-nip').value = state.identity.principalNip || '';
+      document.getElementById('id-tapel').value = state.identity.tapel || '2026/2027';
+      document.getElementById('id-city-date').value = state.identity.cityDate || '';
+      syncIdentityLogoPreview(draftSchoolLogo);
+
+      const modal = document.getElementById('identity-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeIdentityModal() {
+      draftSchoolLogo = state.identity.schoolLogo || '';
+      const modal = document.getElementById('identity-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveIdentityForm(e) {
+      e.preventDefault();
+      state.identity = {
+        school: document.getElementById('id-school').value.trim(),
+        schoolLogo: draftSchoolLogo || '',
+        teacher: document.getElementById('id-teacher').value.trim(),
+        teacherNip: document.getElementById('id-teacher-nip').value.trim(),
+        principal: document.getElementById('id-principal').value.trim(),
+        principalNip: document.getElementById('id-principal-nip').value.trim(),
+        tapel: document.getElementById('id-tapel').value.trim(),
+        cityDate: document.getElementById('id-city-date').value.trim()
+      };
+      saveState();
+      updateIdentityDisplay();
+      closeIdentityModal();
+      if (currentRoute === 'dokumen') renderDocumentPreview();
+      showToast('Identitas sekolah dan guru berhasil disimpan.');
+    }
+
+    function updateDashboardStats() {
+      document.getElementById('stat-cp-count').textContent = state.cpList.length;
+      document.getElementById('stat-bank-count').textContent = state.bankTP.length;
+      document.getElementById('stat-atp-count').textContent = state.atp.items.length;
+      document.getElementById('stat-weeks-count').textContent = state.calendar.summary?.totalWeeks || 0;
+      updateIdentityDisplay();
+    }
+
+    /* ========================================================= */
+    /* GENERATOR TP (LOCAL BANK ENGINE + OPTIONAL AI API MODE)     */
+    /* ========================================================= */
+    function setGeneratorMode(mode) {
+      state.generatorMode = mode === 'ai' ? 'ai' : 'local';
+      saveState();
+      syncGeneratorModeUI();
+    }
+
+    function syncGeneratorModeUI() {
+      const isAI = state.generatorMode === 'ai';
+      const btnLocal = document.getElementById('mode-btn-local');
+      const btnAI = document.getElementById('mode-btn-ai');
+      const aiPanel = document.getElementById('ai-config-panel');
+      const badgeLabel = document.getElementById('header-mode-label');
+
+      btnLocal.className = `px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 ${
+        !isAI ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-300'
+      }`;
+      btnAI.className = `px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 ${
+        isAI ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-300'
+      }`;
+
+      aiPanel.classList.toggle('hidden', !isAI);
+      badgeLabel.textContent = isAI ? 'Mode AI (API)' : 'Mode Bank Lokal';
+
+      document.getElementById('ai-endpoint-input').value = state.aiConfig.endpoint || '';
+      document.getElementById('ai-key-input').value = state.aiConfig.apiKey || '';
+      document.getElementById('ai-model-input').value = state.aiConfig.model || 'gpt-4o-mini';
+      lucide.createIcons();
+    }
+
+    function saveAiConfig() {
+      state.aiConfig = {
+        endpoint: document.getElementById('ai-endpoint-input').value.trim(),
+        apiKey: document.getElementById('ai-key-input').value.trim(),
+        model: document.getElementById('ai-model-input').value.trim() || 'gpt-4o-mini'
+      };
+      saveState();
+      showToast('Konfigurasi Mode AI disimpan ke penyimpanan lokal.');
+    }
+
+    function syncGeneratorTPView() {
+      syncGeneratorModeUI();
+      const d = state.currentTPDraft;
+      document.getElementById('tp-jenjang').value = d.jenjang || '';
+      document.getElementById('tp-fase').value = d.fase || '';
+      document.getElementById('tp-kelas').value = d.kelas || '';
+      document.getElementById('tp-semester').value = d.semester || 'Semester 1';
+      document.getElementById('tp-mapel').value = d.mapel || '';
+      document.getElementById('tp-elemen').value = d.elemen || '';
+      document.getElementById('tp-cp-input').value = d.cpText || '';
+
+      populateSavedCPDropdown();
+      renderGeneratedTPList();
+      renderDocumentActionToolbar('tp-doc-toolbar', 'tp');
+    }
+
+    function populateSavedCPDropdown() {
+      const select = document.getElementById('tp-saved-cp-select');
+      const currentVal = select.value;
+      select.innerHTML = '<option value="">-- Pilih CP Tersimpan --</option>';
+      state.cpList.forEach((cp) => {
+        const opt = document.createElement('option');
+        opt.value = cp.id;
+        opt.textContent = `[${cp.jenjang} • ${cp.fase}] ${cp.mapel} - ${cp.elemen}`;
+        select.appendChild(opt);
+      });
+      if (currentVal) select.value = currentVal;
+    }
+
+    function applySelectedCPToGenerator() {
+      const id = document.getElementById('tp-saved-cp-select').value;
+      if (!id) return;
+      const found = state.cpList.find((c) => c.id === id);
+      if (!found) return;
+
+      document.getElementById('tp-jenjang').value = found.jenjang || '';
+      document.getElementById('tp-fase').value = found.fase || '';
+      document.getElementById('tp-kelas').value = found.kelas || '';
+      document.getElementById('tp-semester').value = found.semester || 'Semester 1';
+      document.getElementById('tp-mapel').value = found.mapel || '';
+      document.getElementById('tp-elemen').value = found.elemen || '';
+      document.getElementById('tp-cp-input').value = found.text || '';
+      document.getElementById('tp-empty-cp-warning').classList.add('hidden');
+      showToast('Data CP berhasil dimuat ke form Generator TP.');
+    }
+
+    function onTpMetadataChange() {
+      // Optional helper when jenjang/fase changes
+    }
+
+    /**
+     * Concise KKO TP builder from CP text without fabricating fake CP.
+     * Targets clear, measurable operational verbs (KKO) and <= 100 chars when possible.
+     */
+    function buildConciseTPsFromCP(cpText, elemen, jenjang) {
+      const cleaned = cpText
+        .replace(/\s+/g, ' ')
+        .replace(/peserta didik\s+(mampu|dapat|menunjukkan\s+pemahaman\s+dan\s+intuisi\s+bilangan\s+pada|memahami|mengetahui|mengenal)/gi, '')
+        .trim();
+
+      const rawClauses = cleaned
+        .split(/[.;:]+|\s+(?:serta|dan|atau|kemudian|serta\s+mampu)\s+/i)
+        .map((s) => s.trim())
+        .filter((s) => s.length > 6);
+
+      const kkoList =
+        jenjang === 'SD'
+          ? ['Mengidentifikasi', 'Menjelaskan', 'Membandingkan', 'Menerapkan', 'Menyajikan']
+          : jenjang === 'SMP'
+          ? ['Menganalisis', 'Menelaah', 'Merancang', 'Menerapkan', 'Menyimpulkan']
+          : ['Mengevaluasi', 'Menganalisis', 'Merancang', 'Memecahkan', 'Mempresentasikan'];
+
+      const results = [];
+      const sourceClauses = rawClauses.length > 0 ? rawClauses : [cleaned];
+
+      sourceClauses.slice(0, 6).forEach((clause, idx) => {
+        // Strip leading verb-like gerunds or prepositions to attach clean KKO
+        let core = clause
+          .replace(/^(memahami|mengenal|mengetahui|membaca|menulis|menentukan|mengurutkan|melakukan|menerapkan|menganalisis|mengevaluasi|membuat|menyajikan|menggunakan)\s+/i, '')
+          .replace(/^(tentang|pada|terhadap|dalam|untuk|bahwa)\s+/i, '')
+          .trim();
+
+        // Keep phrasing compact
+        core = core.replace(/\s+/g, ' ');
+        const kko = kkoList[idx % kkoList.length];
+        const prefix = elemen ? `${kko} ${core.charAt(0).toLowerCase() + core.slice(1)}` : `${kko} ${core.charAt(0).toLowerCase() + core.slice(1)}`;
+
+        let tpText = prefix.charAt(0).toUpperCase() + prefix.slice(1);
+        if (!tpText.endsWith('.')) tpText += '.';
+
+        // Enforce <= 100 characters cleanly when possible
+        if (tpText.length > 100) {
+          tpText = tpText.slice(0, 96).replace(/\s+\S*$/, '').trim();
+          if (!tpText.endsWith('.')) tpText += '.';
+        }
+
+        if (tpText.length > 6 && !results.includes(tpText)) {
+          results.push(tpText);
+        }
+      });
+
+      return results;
+    }
+
+    async function handleGenerateTP(event) {
+      event.preventDefault();
+
+      const jenjang = document.getElementById('tp-jenjang').value.trim();
+      const fase = document.getElementById('tp-fase').value.trim();
+      const kelas = document.getElementById('tp-kelas').value.trim();
+      const semester = document.getElementById('tp-semester').value.trim();
+      const mapel = document.getElementById('tp-mapel').value.trim();
+      const elemen = document.getElementById('tp-elemen').value.trim();
+      const cpText = document.getElementById('tp-cp-input').value.trim();
+
+      const warningEl = document.getElementById('tp-empty-cp-warning');
+      if (!cpText) {
+        warningEl.classList.remove('hidden');
+        showToast('Capaian Pembelajaran (CP) belum diisi. Masukkan atau pilih CP terlebih dahulu.', 'error');
+        return;
+      }
+      warningEl.classList.add('hidden');
+
+      state.currentTPDraft.jenjang = jenjang;
+      state.currentTPDraft.fase = fase;
+      state.currentTPDraft.kelas = kelas;
+      state.currentTPDraft.semester = semester;
+      state.currentTPDraft.mapel = mapel;
+      state.currentTPDraft.elemen = elemen;
+      state.currentTPDraft.cpText = cpText;
+
+      const btn = document.getElementById('generate-tp-btn');
+      const originalHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> <span>Memproses...</span>`;
+      lucide.createIcons();
+
+      try {
+        let generatedTexts = [];
+
+        if (state.generatorMode === 'ai') {
+          if (!state.aiConfig.endpoint || !state.aiConfig.apiKey) {
+            showToast('API Mode AI belum lengkap. Menggunakan penyusunan terukur lokal dari CP Anda.', 'info');
+            generatedTexts = buildConciseTPsFromCP(cpText, elemen, jenjang);
+          } else {
+            const prompt = `Susun Tujuan Pembelajaran (TP) Kurikulum Merdeka yang terukur (KKO jelas), spesifik, dan masing-masing maksimal 100 karakter berdasarkan CP berikut.\nJenjang: ${jenjang}, Fase: ${fase}, Kelas: ${kelas}, Semester: ${semester}, Mapel: ${mapel}, Elemen: ${elemen}.\nCP: ${cpText}\nKembalikan hanya daftar TP per baris tanpa nomor atau markdown.`;
+
+            const res = await fetch(state.aiConfig.endpoint, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${state.aiConfig.apiKey}`
+              },
+              body: JSON.stringify({
+                model: state.aiConfig.model || 'gpt-4o-mini',
+                messages: [
+                  { role: 'system', content: 'Anda adalah asisten penyusun perangkat ajar Kurikulum Merdeka.' },
+                  { role: 'user', content: prompt }
+                ],
+                temperature: 0.3
+              })
+            });
+
+            if (!res.ok) {
+              throw new Error(`HTTP ${res.status}`);
+            }
+            const data = await res.json();
+            const content = data?.choices?.[0]?.message?.content || '';
+            generatedTexts = content
+              .split('\n')
+              .map((line) => line.replace(/^[-*\d.)\s]+/, '').trim())
+              .filter(Boolean);
+
+            if (generatedTexts.length === 0) {
+              generatedTexts = buildConciseTPsFromCP(cpText, elemen, jenjang);
+            }
+          }
+        } else {
+          generatedTexts = buildConciseTPsFromCP(cpText, elemen, jenjang);
+        }
+
+        state.currentTPDraft.items = generatedTexts.map((text, index) => ({
+          id: uid('tp-item'),
+          code: `TP-${index + 1}`,
+          text,
+          jp: 6
+        }));
+
+        saveState();
+        renderGeneratedTPList();
+        showToast(`${state.currentTPDraft.items.length} butir TP berhasil disusun.`);
+      } catch (err) {
+        console.error('Error generate TP:', err);
+        const fallback = buildConciseTPsFromCP(cpText, elemen, jenjang);
+        state.currentTPDraft.items = fallback.map((text, index) => ({
+          id: uid('tp-item'),
+          code: `TP-${index + 1}`,
+          text,
+          jp: 6
+        }));
+        saveState();
+        renderGeneratedTPList();
+        showToast('Koneksi API bermasalah; hasil disusun dari teks CP secara lokal.', 'info');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = originalHtml;
+        lucide.createIcons();
+      }
+    }
+
+    function renderGeneratedTPList() {
+      const d = state.currentTPDraft;
+      const container = document.getElementById('tp-items-container');
+      const metaEl = document.getElementById('tp-result-meta');
+
+      metaEl.textContent = `${d.jenjang || '-'} • ${d.fase || '-'} • ${d.kelas || '-'} • ${d.semester || '-'} • ${d.mapel || '-'} (Elemen: ${d.elemen || '-'})`;
+
+      if (!d.items || d.items.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-8 px-4 rounded-xl border border-dashed border-slate-200 dark:border-slate-700 text-sm text-slate-500 dark:text-slate-400">
+            Belum ada butir TP pada daftar ini. Klik <strong>GENERATE TP</strong> atau <strong>Tambah TP Manual</strong>.
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = d.items
+        .map((item, idx) => {
+          const len = item.text.length;
+          const lenColor = len <= 100 ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400';
+          return `
+            <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/80">
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="w-7 h-7 rounded-lg bg-blue-600 text-white text-xs font-bold flex items-center justify-center">${idx + 1}</span>
+                <span class="text-xs font-bold text-slate-500 dark:text-slate-400">${escapeHTML(item.code || `TP-${idx + 1}`)}</span>
+              </div>
+              <div class="flex-1">
+                <input type="text" value="${escapeHTML(item.text)}" oninput="updateTPDraftItemText(${idx}, this.value)" class="w-full px-3 py-2 rounded-lg text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:ring-2 focus:ring-blue-500 outline-none" />
+              </div>
+              <div class="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+                <span id="tp-char-count-${idx}" class="text-[11px] font-semibold ${lenColor}">${len}/100</span>
+                <button type="button" onclick="moveTPDraftItem(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="p-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 disabled:opacity-35 hover:bg-slate-100" title="Naikkan">
+                  <i data-lucide="chevron-up" class="w-4 h-4"></i>
+                </button>
+                <button type="button" onclick="moveTPDraftItem(${idx}, 1)" ${idx === d.items.length - 1 ? 'disabled' : ''} class="p-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 disabled:opacity-35 hover:bg-slate-100" title="Turunkan">
+                  <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                </button>
+                <button type="button" onclick="deleteTPDraftItem(${idx})" class="p-1.5 rounded-lg text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50" title="Hapus TP">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      lucide.createIcons();
+    }
+
+    function updateTPDraftItemText(index, value) {
+      if (!state.currentTPDraft.items[index]) return;
+      state.currentTPDraft.items[index].text = value;
+      saveState();
+      const counter = document.getElementById(`tp-char-count-${index}`);
+      if (counter) {
+        counter.textContent = `${value.length}/100`;
+        counter.className = `text-[11px] font-semibold ${
+          value.length <= 100 ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'
+        }`;
+      }
+    }
+
+    function moveTPDraftItem(index, delta) {
+      const items = state.currentTPDraft.items;
+      const target = index + delta;
+      if (target < 0 || target >= items.length) return;
+      const [moved] = items.splice(index, 1);
+      items.splice(target, 0, moved);
+      items.forEach((it, i) => (it.code = `TP-${i + 1}`));
+      saveState();
+      renderGeneratedTPList();
+    }
+
+    function deleteTPDraftItem(index) {
+      state.currentTPDraft.items.splice(index, 1);
+      state.currentTPDraft.items.forEach((it, i) => (it.code = `TP-${i + 1}`));
+      saveState();
+      renderGeneratedTPList();
+      showToast('Butir TP dihapus.');
+    }
+
+    function addManualTPRow() {
+      const nextNum = state.currentTPDraft.items.length + 1;
+      state.currentTPDraft.items.push({
+        id: uid('tp-item'),
+        code: `TP-${nextNum}`,
+        text: '',
+        jp: 6
+      });
+      saveState();
+      renderGeneratedTPList();
+    }
+
+    function saveGeneratedTPToBank() {
+      const d = state.currentTPDraft;
+      const validItems = d.items.filter((i) => i.text && i.text.trim().length > 0);
+      if (validItems.length === 0) {
+        showToast('Tidak ada butir TP yang valid untuk disimpan ke Bank TP.', 'error');
+        return;
+      }
+
+      const jenjang = document.getElementById('tp-jenjang').value || d.jenjang || 'SD';
+      const fase = document.getElementById('tp-fase').value || d.fase || 'Fase A';
+      const kelas = document.getElementById('tp-kelas').value || d.kelas || 'Kelas 1';
+      const semester = document.getElementById('tp-semester').value || d.semester || 'Semester 1';
+      const mapel = document.getElementById('tp-mapel').value || d.mapel || 'Umum';
+      const elemen = document.getElementById('tp-elemen').value || d.elemen || 'Umum';
+      const cpText = document.getElementById('tp-cp-input').value.trim();
+
+      if (cpText) {
+        const existsCP = state.cpList.some((c) => c.text === cpText && c.elemen === elemen && c.mapel === mapel);
+        if (!existsCP) {
+          state.cpList.unshift({
+            id: uid('cp'),
+            jenjang,
+            fase,
+            kelas,
+            semester,
+            mapel,
+            elemen,
+            text: cpText
+          });
+        }
+      }
+
+      validItems.forEach((item) => {
+        state.bankTP.unshift({
+          id: uid('bank-tp'),
+          jenjang,
+          fase,
+          kelas,
+          semester,
+          mapel,
+          elemen,
+          jp: item.jp || 6,
+          text: item.text.trim()
+        });
+      });
+
+      saveState();
+      showToast(`${validItems.length} TP disimpan ke Bank TP.`);
+    }
+
+    function sendGeneratedTPToATP() {
+      const d = state.currentTPDraft;
+      const validItems = d.items.filter((i) => i.text && i.text.trim().length > 0);
+      if (validItems.length === 0) {
+        showToast('Belum ada TP untuk dikirim ke ATP.', 'error');
+        return;
+      }
+
+      const elemen = document.getElementById('tp-elemen').value || d.elemen || 'Umum';
+      const mapel = document.getElementById('tp-mapel').value || d.mapel || state.atp.mapel;
+      const kelas = document.getElementById('tp-kelas').value || d.kelas || state.atp.kelas;
+      const semester = document.getElementById('tp-semester').value || d.semester || state.atp.semester;
+
+      state.atp.mapel = mapel;
+      state.atp.kelas = `${kelas} / ${faseOrDefault(d.fase)}`;
+      state.atp.semester = semester;
+
+      validItems.forEach((item) => {
+        state.atp.items.push({
+          id: uid('atp'),
+          elemen,
+          tp: item.text.trim(),
+          jp: item.jp || 6
+        });
+      });
+
+      saveState();
+      showToast(`${validItems.length} TP dikirim ke Generator ATP.`);
+      navigateTo('generator-atp');
+    }
+
+    function faseOrDefault(f) {
+      return f || 'Fase';
+    }
+
+    /* ========================================================= */
+    /* BANK TP & CP MANAGEMENT + EXCEL/CSV IMPORT                */
+    /* ========================================================= */
+    function toggleAddBankForm(forceState = null) {
+      const wrapper = document.getElementById('bank-add-form-wrapper');
+      const shouldShow = forceState !== null ? forceState : wrapper.classList.contains('hidden');
+      wrapper.classList.toggle('hidden', !shouldShow);
+      lucide.createIcons();
+    }
+
+    function resetBankForm() {
+      document.getElementById('bank-edit-id').value = '';
+      document.getElementById('bank-form-title').textContent = 'Tambah Data Bank TP / CP Manual';
+      document.getElementById('bank-entry-form').reset();
+      document.getElementById('bank-entry-jp').value = 6;
+    }
+
+    function handleSaveBankEntry(e) {
+      e.preventDefault();
+      const editId = document.getElementById('bank-edit-id').value;
+      const type = document.getElementById('bank-entry-type').value;
+      const payload = {
+        jenjang: document.getElementById('bank-entry-jenjang').value,
+        fase: document.getElementById('bank-entry-fase').value,
+        kelas: document.getElementById('bank-entry-kelas').value.trim(),
+        semester: document.getElementById('bank-entry-semester').value,
+        mapel: document.getElementById('bank-entry-mapel').value.trim(),
+        elemen: document.getElementById('bank-entry-elemen').value.trim(),
+        jp: parseInt(document.getElementById('bank-entry-jp').value, 10) || 6,
+        text: document.getElementById('bank-entry-text').value.trim()
+      };
+
+      if (type === 'cp') {
+        if (editId) {
+          const idx = state.cpList.findIndex((c) => c.id === editId);
+          if (idx !== -1) state.cpList[idx] = { ...state.cpList[idx], ...payload };
+        } else {
+          state.cpList.unshift({ id: uid('cp'), ...payload });
+        }
+        showToast('Data Capaian Pembelajaran (CP) disimpan.');
+      } else {
+        if (editId) {
+          const idx = state.bankTP.findIndex((t) => t.id === editId);
+          if (idx !== -1) state.bankTP[idx] = { ...state.bankTP[idx], ...payload };
+        } else {
+          state.bankTP.unshift({ id: uid('bank-tp'), ...payload });
+        }
+        showToast('Data Tujuan Pembelajaran (TP) disimpan ke Bank TP.');
+      }
+
+      saveState();
+      resetBankForm();
+      toggleAddBankForm(false);
+      renderBankLists();
+    }
+
+    function editBankItem(type, id) {
+      const list = type === 'cp' ? state.cpList : state.bankTP;
+      const item = list.find((x) => x.id === id);
+      if (!item) return;
+
+      toggleAddBankForm(true);
+      document.getElementById('bank-edit-id').value = item.id;
+      document.getElementById('bank-form-title').textContent = `Edit ${type === 'cp' ? 'CP' : 'TP'}`;
+      document.getElementById('bank-entry-type').value = type;
+      document.getElementById('bank-entry-jenjang').value = item.jenjang || 'SD';
+      document.getElementById('bank-entry-fase').value = item.fase || 'Fase A';
+      document.getElementById('bank-entry-kelas').value = item.kelas || '';
+      document.getElementById('bank-entry-semester').value = item.semester || 'Semester 1';
+      document.getElementById('bank-entry-mapel').value = item.mapel || '';
+      document.getElementById('bank-entry-elemen').value = item.elemen || '';
+      document.getElementById('bank-entry-jp').value = item.jp || 6;
+      document.getElementById('bank-entry-text').value = item.text || '';
+    }
+
+    function deleteBankItem(type, id) {
+      openConfirmModal(
+        'Hapus Item',
+        `Apakah Anda yakin ingin menghapus data ${type.toUpperCase()} ini dari penyimpanan lokal?`,
+        () => {
+          if (type === 'cp') {
+            state.cpList = state.cpList.filter((x) => x.id !== id);
+          } else {
+            state.bankTP = state.bankTP.filter((x) => x.id !== id);
+          }
+          saveState();
+          renderBankLists();
+          showToast('Data berhasil dihapus.');
+        }
+      );
+    }
+
+    function useCPInGenerator(cpId) {
+      const cp = state.cpList.find((c) => c.id === cpId);
+      if (!cp) return;
+      state.currentTPDraft.jenjang = cp.jenjang;
+      state.currentTPDraft.fase = cp.fase;
+      state.currentTPDraft.kelas = cp.kelas;
+      state.currentTPDraft.semester = cp.semester;
+      state.currentTPDraft.mapel = cp.mapel;
+      state.currentTPDraft.elemen = cp.elemen;
+      state.currentTPDraft.cpText = cp.text;
+      saveState();
+      navigateTo('generator-tp');
+    }
+
+    function useSingleBankTPInATP(tpId) {
+      const tp = state.bankTP.find((t) => t.id === tpId);
+      if (!tp) return;
+      state.atp.mapel = tp.mapel || state.atp.mapel;
+      state.atp.kelas = `${tp.kelas || ''} / ${tp.fase || ''}`.trim();
+      state.atp.semester = tp.semester || state.atp.semester;
+      state.atp.items.push({
+        id: uid('atp'),
+        elemen: tp.elemen || 'Umum',
+        tp: tp.text,
+        jp: tp.jp || 6
+      });
+      saveState();
+      showToast('TP dimasukkan ke Generator ATP.');
+      navigateTo('generator-atp');
+    }
+
+    function getFilteredBankTP() {
+      const q = (document.getElementById('bank-filter-search')?.value || '').toLowerCase().trim();
+      const jenjang = document.getElementById('bank-filter-jenjang')?.value || '';
+      const fase = document.getElementById('bank-filter-fase')?.value || '';
+      const semester = document.getElementById('bank-filter-semester')?.value || '';
+      const mapel = (document.getElementById('bank-filter-mapel')?.value || '').toLowerCase().trim();
+      const elemen = (document.getElementById('bank-filter-elemen')?.value || '').toLowerCase().trim();
+
+      return state.bankTP.filter((item) => {
+        if (jenjang && item.jenjang !== jenjang) return false;
+        if (fase && item.fase !== fase) return false;
+        if (semester && item.semester !== semester) return false;
+        if (mapel && !(item.mapel || '').toLowerCase().includes(mapel)) return false;
+        if (elemen && !(item.elemen || '').toLowerCase().includes(elemen)) return false;
+        if (q) {
+          const hay = `${item.jenjang} ${item.fase} ${item.kelas} ${item.semester} ${item.mapel} ${item.elemen} ${item.text}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function getFilteredCP() {
+      const q = (document.getElementById('bank-filter-search')?.value || '').toLowerCase().trim();
+      const jenjang = document.getElementById('bank-filter-jenjang')?.value || '';
+      const fase = document.getElementById('bank-filter-fase')?.value || '';
+      const semester = document.getElementById('bank-filter-semester')?.value || '';
+      const mapel = (document.getElementById('bank-filter-mapel')?.value || '').toLowerCase().trim();
+      const elemen = (document.getElementById('bank-filter-elemen')?.value || '').toLowerCase().trim();
+
+      return state.cpList.filter((item) => {
+        if (jenjang && item.jenjang !== jenjang) return false;
+        if (fase && item.fase !== fase) return false;
+        if (semester && item.semester !== semester) return false;
+        if (mapel && !(item.mapel || '').toLowerCase().includes(mapel)) return false;
+        if (elemen && !(item.elemen || '').toLowerCase().includes(elemen)) return false;
+        if (q) {
+          const hay = `${item.jenjang} ${item.fase} ${item.kelas} ${item.semester} ${item.mapel} ${item.elemen} ${item.text}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderBankLists() {
+      const filteredCP = getFilteredCP();
+      const filteredTP = getFilteredBankTP();
+
+      document.getElementById('cp-list-count-badge').textContent = `${filteredCP.length} CP`;
+      document.getElementById('tp-bank-count-badge').textContent = `${filteredTP.length} TP`;
+
+      const cpContainer = document.getElementById('bank-cp-list');
+      if (filteredCP.length === 0) {
+        cpContainer.innerHTML = `<p class="text-xs text-slate-500 dark:text-slate-400 py-4 text-center">Belum ada data CP yang sesuai filter. Klik <strong>Tambah TP / CP</strong> atau <strong>Impor Excel/CSV</strong>.</p>`;
+      } else {
+        cpContainer.innerHTML = filteredCP
+          .map(
+            (cp) => `
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+                  <span class="px-2 py-0.5 rounded-md bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300">${escapeHTML(cp.jenjang)}</span>
+                  <span class="px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">${escapeHTML(cp.fase)}</span>
+                  <span class="px-2 py-0.5 rounded-md bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200">${escapeHTML(cp.kelas)} • ${escapeHTML(cp.semester)}</span>
+                  <span class="px-2 py-0.5 rounded-md bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">${escapeHTML(cp.mapel)} — ${escapeHTML(cp.elemen)}</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="useCPInGenerator('${cp.id}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white transition">
+                    Buat TP
+                  </button>
+                  <button type="button" onclick="editBankItem('cp', '${cp.id}')" class="p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">
+                    <i data-lucide="edit-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button type="button" onclick="deleteBankItem('cp', '${cp.id}')" class="p-1.5 rounded-lg text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </div>
+              <p class="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed">${escapeHTML(cp.text)}</p>
+            </div>
+          `
+          )
+          .join('');
+      }
+
+      const tpContainer = document.getElementById('bank-tp-list');
+      if (filteredTP.length === 0) {
+        tpContainer.innerHTML = `<p class="text-xs text-slate-500 dark:text-slate-400 py-4 text-center">Belum ada butir TP pada Bank TP yang sesuai filter.</p>`;
+      } else {
+        tpContainer.innerHTML = filteredTP
+          .map(
+            (tp) => `
+            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="space-y-1">
+                <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
+                  <span class="px-2 py-0.5 rounded-md bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300">${escapeHTML(tp.jenjang)} • ${escapeHTML(tp.fase)}</span>
+                  <span class="px-2 py-0.5 rounded-md bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200">${escapeHTML(tp.kelas)} • ${escapeHTML(tp.semester)}</span>
+                  <span class="px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">${escapeHTML(tp.mapel)} / ${escapeHTML(tp.elemen)}</span>
+                  <span class="px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300">${tp.jp || 6} JP</span>
+                </div>
+                <p class="text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-100">${escapeHTML(tp.text)}</p>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="useSingleBankTPInATP('${tp.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition">
+                  Ke ATP
+                </button>
+                <button type="button" onclick="editBankItem('tp', '${tp.id}')" class="p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">
+                  <i data-lucide="edit-2" class="w-3.5 h-3.5"></i>
+                </button>
+                <button type="button" onclick="deleteBankItem('tp', '${tp.id}')" class="p-1.5 rounded-lg text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+          `
+          )
+          .join('');
+      }
+
+      renderDocumentActionToolbar('bank-doc-toolbar', 'bank');
+      lucide.createIcons();
+    }
+
+    function sendFilteredBankTPToATP() {
+      const list = getFilteredBankTP();
+      if (list.length === 0) {
+        showToast('Tidak ada TP pada hasil filter untuk dikirim.', 'error');
+        return;
+      }
+      list.forEach((tp) => {
+        state.atp.items.push({
+          id: uid('atp'),
+          elemen: tp.elemen || 'Umum',
+          tp: tp.text,
+          jp: tp.jp || 6
+        });
+      });
+      saveState();
+      showToast(`${list.length} TP dikirim ke Generator ATP.`);
+      navigateTo('generator-atp');
+    }
+
+    function downloadImportTemplateCSV() {
+      const csvContent =
+        'jenis,jenjang,fase,kelas,semester,mapel,elemen,jp,teks\n' +
+        'tp,SD,Fase B,Kelas 4,Semester 1,Matematika,Bilangan,6,"Menentukan nilai tempat bilangan cacah sampai 10.000."\n' +
+        'cp,SD,Fase B,Kelas 4,Semester 1,Matematika,Bilangan,12,"Peserta didik memahami bilangan cacah sampai 10.000."\n';
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'template_bank_tp_cp_guru_smart_tp.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Template CSV berhasil diunduh.');
+    }
+
+    function handleBankSpreadsheetImport(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+
+          let importedTP = 0;
+          let importedCP = 0;
+
+          rows.forEach((row) => {
+            const jenis = String(row.jenis || row.tipe || 'tp').toLowerCase().trim();
+            const text = String(row.teks || row.tp || row.cp || row.tujuan_pembelajaran || '').trim();
+            if (!text) return;
+
+            const record = {
+              jenjang: String(row.jenjang || 'SD').trim(),
+              fase: String(row.fase || 'Fase A').trim(),
+              kelas: String(row.kelas || 'Kelas 1').trim(),
+              semester: String(row.semester || 'Semester 1').trim(),
+              mapel: String(row.mapel || row.mata_pelajaran || 'Umum').trim(),
+              elemen: String(row.elemen || 'Umum').trim(),
+              jp: parseInt(row.jp || row.alokasi_jp || 6, 10) || 6,
+              text
+            };
+
+            if (jenis === 'cp') {
+              state.cpList.unshift({ id: uid('cp'), ...record });
+              importedCP++;
+            } else {
+              state.bankTP.unshift({ id: uid('bank-tp'), ...record });
+              importedTP++;
+            }
+          });
+
+          saveState();
+          renderBankLists();
+          showToast(`Impor selesai: ${importedTP} TP dan ${importedCP} CP ditambahkan.`);
+        } catch (err) {
+          console.error('Import error:', err);
+          showToast('Gagal membaca file Excel/CSV. Pastikan format kolom sesuai template.', 'error');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    /* ========================================================= */
+    /* GENERATOR ATP VIEW                                        */
+    /* ========================================================= */
+    function renderATPView() {
+      document.getElementById('atp-meta-tapel').value = state.atp.tapel || state.identity.tapel || '';
+      document.getElementById('atp-meta-kelas').value = state.atp.kelas || '';
+      document.getElementById('atp-meta-mapel').value = state.atp.mapel || '';
+      document.getElementById('atp-meta-semester').value = state.atp.semester || 'Semester 1';
+
+      renderATPTable();
+      renderDocumentActionToolbar('atp-doc-toolbar', 'atp');
+    }
+
+    function updateATPHeaderMeta() {
+      state.atp.tapel = document.getElementById('atp-meta-tapel').value;
+      state.atp.kelas = document.getElementById('atp-meta-kelas').value;
+      state.atp.mapel = document.getElementById('atp-meta-mapel').value;
+      state.atp.semester = document.getElementById('atp-meta-semester').value;
+      saveState();
+    }
+
+    function renderATPTable() {
+      const tbody = document.getElementById('atp-table-body');
+      const items = state.atp.items || [];
+      let totalJP = 0;
+
+      if (items.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="5" class="py-8 px-4 text-center text-slate-500 dark:text-slate-400">
+              Belum ada item ATP. Ambil TP dari Bank TP, kirim dari Generator TP, atau klik <strong>Tambah Baris ATP</strong>.
+            </td>
+          </tr>`;
+        document.getElementById('atp-total-jp').textContent = '0 JP';
+        return;
+      }
+
+      tbody.innerHTML = items
+        .map((item, idx) => {
+          const jpNum = parseInt(item.jp, 10) || 0;
+          totalJP += jpNum;
+          return `
+            <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+              <td class="py-2.5 px-3 text-center font-bold text-slate-600 dark:text-slate-300">${idx + 1}</td>
+              <td class="py-2.5 px-3">
+                <input type="text" value="${escapeHTML(item.elemen)}" oninput="updateATPItem(${idx}, 'elemen', this.value)" class="w-full px-2.5 py-1.5 rounded-lg text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 outline-none" />
+              </td>
+              <td class="py-2.5 px-3">
+                <input type="text" value="${escapeHTML(item.tp)}" oninput="updateATPItem(${idx}, 'tp', this.value)" class="w-full px-2.5 py-1.5 rounded-lg text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 outline-none" />
+              </td>
+              <td class="py-2.5 px-3 text-center">
+                <input type="number" min="1" max="200" value="${jpNum}" oninput="updateATPItem(${idx}, 'jp', parseInt(this.value, 10) || 0)" class="w-20 px-2 py-1.5 rounded-lg text-xs text-center font-semibold bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 outline-none" />
+              </td>
+              <td class="py-2.5 px-3 text-center no-print">
+                <div class="inline-flex items-center gap-1">
+                  <button type="button" onclick="moveATPItem(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="p-1 rounded-md border border-slate-200 dark:border-slate-700 disabled:opacity-35" title="Naik">
+                    <i data-lucide="arrow-up" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button type="button" onclick="moveATPItem(${idx}, 1)" ${idx === items.length - 1 ? 'disabled' : ''} class="p-1 rounded-md border border-slate-200 dark:border-slate-700 disabled:opacity-35" title="Turun">
+                    <i data-lucide="arrow-down" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button type="button" onclick="deleteATPItem(${idx})" class="p-1 rounded-md text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50" title="Hapus">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          `;
+        })
+        .join('');
+
+      document.getElementById('atp-total-jp').textContent = `${totalJP} JP`;
+      lucide.createIcons();
+    }
+
+    function updateATPItem(index, field, value) {
+      if (!state.atp.items[index]) return;
+      state.atp.items[index][field] = value;
+      saveState();
+      if (field === 'jp') {
+        const sum = state.atp.items.reduce((acc, it) => acc + (parseInt(it.jp, 10) || 0), 0);
+        document.getElementById('atp-total-jp').textContent = `${sum} JP`;
+      }
+    }
+
+    function moveATPItem(index, delta) {
+      const items = state.atp.items;
+      const target = index + delta;
+      if (target < 0 || target >= items.length) return;
+      const [moved] = items.splice(index, 1);
+      items.splice(target, 0, moved);
+      saveState();
+      renderATPTable();
+    }
+
+    function deleteATPItem(index) {
+      state.atp.items.splice(index, 1);
+      saveState();
+      renderATPTable();
+      showToast('Baris ATP dihapus.');
+    }
+
+    function addATPManualItem() {
+      state.atp.items.push({
+        id: uid('atp'),
+        elemen: 'Elemen Pembelajaran',
+        tp: '',
+        jp: 6
+      });
+      saveState();
+      renderATPTable();
+    }
+
+    function sortATPLogicallyByElement() {
+      if (!state.atp.items.length) {
+        showToast('Belum ada data ATP untuk disusun.', 'error');
+        return;
+      }
+      state.atp.items.sort((a, b) => (a.elemen || '').localeCompare(b.elemen || '', 'id'));
+      saveState();
+      renderATPTable();
+      showToast('ATP disusun berurutan berdasarkan elemen.');
+    }
+
+    function importAllTPFromBankToATP() {
+      if (!state.bankTP.length) {
+        showToast('Bank TP masih kosong.', 'error');
+        return;
+      }
+      const existingSet = new Set(state.atp.items.map((x) => x.tp.trim()));
+      let added = 0;
+      state.bankTP.forEach((tp) => {
+        if (!existingSet.has(tp.text.trim())) {
+          state.atp.items.push({
+            id: uid('atp'),
+            elemen: tp.elemen || 'Umum',
+            tp: tp.text,
+            jp: tp.jp || 6
+          });
+          added++;
+        }
+      });
+      saveState();
+      renderATPTable();
+      showToast(`${added} TP baru ditambahkan ke ATP.`);
+    }
+
+    function syncATPToProtaAndProsem() {
+      buildProtaFromATP(false);
+      buildProsemFromATP(false);
+      showToast('ATP berhasil disinkronkan ke Program Tahunan & Program Semester.');
+      navigateTo('generator-prota');
+    }
+
+    /* ========================================================= */
+    /* GENERATOR PROTA VIEW                                      */
+    /* ========================================================= */
+    function renderProtaView() {
+      document.getElementById('prota-tapel').value = state.prota.tapel || state.identity.tapel || '';
+      document.getElementById('prota-kelas').value = state.prota.kelas || '';
+      document.getElementById('prota-mapel').value = state.prota.mapel || '';
+      document.getElementById('prota-semester-filter').value = state.prota.semesterFilter || 'Semua';
+
+      renderProtaTable();
+      renderDocumentActionToolbar('prota-doc-toolbar', 'prota');
+    }
+
+    function buildProtaFromATP(notify = true) {
+      if (!state.atp.items.length) {
+        if (notify) showToast('ATP masih kosong. Susun ATP terlebih dahulu.', 'error');
+        return;
+      }
+      const half = Math.ceil(state.atp.items.length / 2);
+      state.prota.tapel = document.getElementById('prota-tapel')?.value || state.atp.tapel || state.identity.tapel;
+      state.prota.kelas = document.getElementById('prota-kelas')?.value || state.atp.kelas;
+      state.prota.mapel = document.getElementById('prota-mapel')?.value || state.atp.mapel;
+
+      state.prota.items = state.atp.items.map((item, idx) => ({
+        id: uid('prota'),
+        semester: idx < half ? 'Semester 1' : 'Semester 2',
+        materi: item.elemen || 'Materi Pokok',
+        tp: item.tp,
+        jp: parseInt(item.jp, 10) || 6
+      }));
+
+      saveState();
+      renderProtaTable();
+      if (notify) showToast('Program Tahunan (Prota) disusun dari ATP.');
+    }
+
+    function renderProtaTable() {
+      state.prota.tapel = document.getElementById('prota-tapel')?.value ?? state.prota.tapel;
+      state.prota.kelas = document.getElementById('prota-kelas')?.value ?? state.prota.kelas;
+      state.prota.mapel = document.getElementById('prota-mapel')?.value ?? state.prota.mapel;
+      state.prota.semesterFilter = document.getElementById('prota-semester-filter')?.value ?? state.prota.semesterFilter;
+      saveState();
+
+      const tbody = document.getElementById('prota-table-body');
+      const filterSem = state.prota.semesterFilter;
+      const items = state.prota.items || [];
+      let totalJP = 0;
+      let rowNum = 0;
+
+      const rowsHtml = items
+        .map((item, globalIdx) => {
+          if (filterSem !== 'Semua' && item.semester !== filterSem) return '';
+          rowNum++;
+          const jpVal = parseInt(item.jp, 10) || 0;
+          totalJP += jpVal;
+          return `
+            <tr>
+              <td class="py-2.5 px-3 text-center font-bold">${rowNum}</td>
+              <td class="py-2.5 px-3">
+                <select onchange="updateProtaItem(${globalIdx}, 'semester', this.value)" class="w-full px-2 py-1.5 rounded-lg text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
+                  <option value="Semester 1" ${item.semester === 'Semester 1' ? 'selected' : ''}>Semester 1</option>
+                  <option value="Semester 2" ${item.semester === 'Semester 2' ? 'selected' : ''}>Semester 2</option>
+                </select>
+              </td>
+              <td class="py-2.5 px-3">
+                <input type="text" value="${escapeHTML(item.materi)}" oninput="updateProtaItem(${globalIdx}, 'materi', this.value)" class="w-full px-2.5 py-1.5 rounded-lg text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700" />
+              </td>
+              <td class="py-2.5 px-3">
+                <input type="text" value="${escapeHTML(item.tp)}" oninput="updateProtaItem(${globalIdx}, 'tp', this.value)" class="w-full px-2.5 py-1.5 rounded-lg text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700" />
+              </td>
+              <td class="py-2.5 px-3 text-center">
+                <input type="number" min="1" max="200" value="${jpVal}" oninput="updateProtaItem(${globalIdx}, 'jp', parseInt(this.value, 10) || 0)" class="w-20 px-2 py-1.5 rounded-lg text-xs text-center font-semibold bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700" />
+              </td>
+              <td class="py-2.5 px-3 text-center no-print">
+                <button type="button" onclick="deleteProtaItem(${globalIdx})" class="p-1.5 rounded-md text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </td>
+            </tr>
+          `;
+        })
+        .join('');
+
+      tbody.innerHTML =
+        rowsHtml ||
+        `<tr><td colspan="6" class="py-8 px-4 text-center text-slate-500 dark:text-slate-400">Belum ada data Prota. Klik <strong>Susun Prota dari ATP</strong>.</td></tr>`;
+
+      document.getElementById('prota-total-jp').textContent = `${totalJP} JP`;
+      lucide.createIcons();
+    }
+
+    function updateProtaItem(idx, field, val) {
+      if (!state.prota.items[idx]) return;
+      state.prota.items[idx][field] = val;
+      saveState();
+      if (field === 'jp') {
+        const sum = state.prota.items.reduce((acc, it) => {
+          if (state.prota.semesterFilter !== 'Semua' && it.semester !== state.prota.semesterFilter) return acc;
+          return acc + (parseInt(it.jp, 10) || 0);
+        }, 0);
+        document.getElementById('prota-total-jp').textContent = `${sum} JP`;
+      }
+    }
+
+    function deleteProtaItem(idx) {
+      state.prota.items.splice(idx, 1);
+      saveState();
+      renderProtaTable();
+    }
+
+    /* ========================================================= */
+    /* GENERATOR PROSEM VIEW                                     */
+    /* ========================================================= */
+    const MONTHS_S1 = ['Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    const MONTHS_S2 = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni'];
+
+    function renderProsemView() {
+      document.getElementById('prosem-tapel').value = state.prosem.tapel || state.identity.tapel || '';
+      document.getElementById('prosem-kelas').value = state.prosem.kelas || '';
+      document.getElementById('prosem-mapel').value = state.prosem.mapel || '';
+      document.getElementById('prosem-semester').value = state.prosem.semester || 'Semester 1';
+      document.getElementById('prosem-jp-per-week').value = state.prosem.jpPerWeek || 4;
+
+      updateProsemCalendarBanner();
+      renderProsemTable();
+      renderDocumentActionToolbar('prosem-doc-toolbar', 'prosem');
+    }
+
+    function updateProsemCalendarBanner() {
+      const sem = document.getElementById('prosem-semester')?.value || state.prosem.semester || 'Semester 1';
+      const weeks = sem === 'Semester 1' ? state.calendar.summary?.s1Weeks || 20 : state.calendar.summary?.s2Weeks || 20;
+      document.getElementById('prosem-calendar-summary').textContent =
+        `${sem} memiliki estimasi ${weeks} minggu efektif berdasarkan kalender pendidikan tersimpan.`;
+    }
+
+    function buildProsemFromATP(notify = true) {
+      if (!state.atp.items.length) {
+        if (notify) showToast('ATP masih kosong. Susun ATP terlebih dahulu.', 'error');
+        return;
+      }
+      const sem = document.getElementById('prosem-semester')?.value || 'Semester 1';
+      const jpPerWeek = Math.max(1, parseInt(document.getElementById('prosem-jp-per-week')?.value, 10) || 4);
+      const months = sem === 'Semester 1' ? MONTHS_S1 : MONTHS_S2;
+      const totalWeeks = sem === 'Semester 1' ? state.calendar.summary?.s1Weeks || 20 : state.calendar.summary?.s2Weeks || 20;
+
+      state.prosem.semester = sem;
+      state.prosem.jpPerWeek = jpPerWeek;
+      state.prosem.tapel = document.getElementById('prosem-tapel')?.value || state.atp.tapel || state.identity.tapel;
+      state.prosem.kelas = document.getElementById('prosem-kelas')?.value || state.atp.kelas;
+      state.prosem.mapel = document.getElementById('prosem-mapel')?.value || state.atp.mapel;
+
+      let currentWeek = 1;
+      state.prosem.items = state.atp.items.map((item) => {
+        const jp = parseInt(item.jp, 10) || 4;
+        const neededWeeks = Math.max(1, Math.ceil(jp / jpPerWeek));
+        const startW = Math.min(currentWeek, Math.max(1, totalWeeks));
+        const endW = Math.min(startW + neededWeeks - 1, Math.max(startW, totalWeeks));
+        currentWeek = endW + 1;
+
+        const monthIdx = Math.min(
+          months.length - 1,
+          Math.floor(((startW - 1) / Math.max(1, totalWeeks)) * months.length)
+        );
+
+        return {
+          id: uid('prosem'),
+          bulan: months[monthIdx],
+          minggu: startW === endW ? `Minggu ke-${startW}` : `Minggu ke-${startW} s.d. ${endW}`,
+          tp: item.tp,
+          jp
+        };
+      });
+
+      saveState();
+      updateProsemCalendarBanner();
+      renderProsemTable();
+      if (notify) showToast(`Program Semester (${sem}) berhasil disusun.`);
+    }
+
+    function renderProsemTable() {
+      state.prosem.tapel = document.getElementById('prosem-tapel')?.value ?? state.prosem.tapel;
+      state.prosem.kelas = document.getElementById('prosem-kelas')?.value ?? state.prosem.kelas;
+      state.prosem.mapel = document.getElementById('prosem-mapel')?.value ?? state.prosem.mapel;
+      saveState();
+
+      const tbody = document.getElementById('prosem-table-body');
+      const items = state.prosem.items || [];
+      let totalJP = 0;
+
+      if (!items.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 px-4 text-center text-slate-500 dark:text-slate-400">Belum ada data Prosem. Klik <strong>Susun Prosem Otomatis</strong>.</td></tr>`;
+        document.getElementById('prosem-total-jp').textContent = '0 JP';
+        return;
+      }
+
+      tbody.innerHTML = items
+        .map((item, idx) => {
+          const jpVal = parseInt(item.jp, 10) || 0;
+          totalJP += jpVal;
+          return `
+            <tr>
+              <td class="py-2.5 px-3 text-center font-bold">${idx + 1}</td>
+              <td class="py-2.5 px-3">
+                <input type="text" value="${escapeHTML(item.bulan)}" oninput="updateProsemItem(${idx}, 'bulan', this.value)" class="w-full px-2.5 py-1.5 rounded-lg text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700" />
+              </td>
+              <td class="py-2.5 px-3">
+                <input type="text" value="${escapeHTML(item.minggu)}" oninput="updateProsemItem(${idx}, 'minggu', this.value)" class="w-full px-2.5 py-1.5 rounded-lg text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700" />
+              </td>
+              <td class="py-2.5 px-3">
+                <input type="text" value="${escapeHTML(item.tp)}" oninput="updateProsemItem(${idx}, 'tp', this.value)" class="w-full px-2.5 py-1.5 rounded-lg text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700" />
+              </td>
+              <td class="py-2.5 px-3 text-center">
+                <input type="number" min="1" max="200" value="${jpVal}" oninput="updateProsemItem(${idx}, 'jp', parseInt(this.value, 10) || 0)" class="w-20 px-2 py-1.5 rounded-lg text-xs text-center font-semibold bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700" />
+              </td>
+              <td class="py-2.5 px-3 text-center no-print">
+                <button type="button" onclick="deleteProsemItem(${idx})" class="p-1.5 rounded-md text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </td>
+            </tr>
+          `;
+        })
+        .join('');
+
+      document.getElementById('prosem-total-jp').textContent = `${totalJP} JP`;
+      lucide.createIcons();
+    }
+
+    function updateProsemItem(idx, field, val) {
+      if (!state.prosem.items[idx]) return;
+      state.prosem.items[idx][field] = val;
+      saveState();
+      if (field === 'jp') {
+        const sum = state.prosem.items.reduce((acc, it) => acc + (parseInt(it.jp, 10) || 0), 0);
+        document.getElementById('prosem-total-jp').textContent = `${sum} JP`;
+      }
+    }
+
+    function deleteProsemItem(idx) {
+      state.prosem.items.splice(idx, 1);
+      saveState();
+      renderProsemTable();
+    }
+
+    /* ========================================================= */
+    /* KALENDER & MINGGU EFEKTIF VIEW                            */
+    /* ========================================================= */
+    function renderKalenderView() {
+      const c = state.calendar;
+      document.getElementById('kal-tapel').value = c.tapel || state.identity.tapel || '2026/2027';
+      document.getElementById('kal-school-days').value = c.schoolDaysPerWeek || 5;
+      document.getElementById('kal-s1-start').value = c.s1Start || '';
+      document.getElementById('kal-s1-end').value = c.s1End || '';
+      document.getElementById('kal-s2-start').value = c.s2Start || '';
+      document.getElementById('kal-s2-end').value = c.s2End || '';
+
+      renderHolidaysList();
+      updateKalenderSummaryUI();
+      renderDocumentActionToolbar('kalender-doc-toolbar', 'kalender');
+    }
+
+    function renderHolidaysList() {
+      const wrap = document.getElementById('holidays-list');
+      const list = state.calendar.holidays || [];
+      if (!list.length) {
+        wrap.innerHTML = `<span class="text-xs text-slate-500 dark:text-slate-400">Belum ada hari libur ditambahkan.</span>`;
+        return;
+      }
+      wrap.innerHTML = list
+        .map(
+          (h) => `
+          <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+            <strong class="text-blue-600 dark:text-blue-400">${escapeHTML(h.date)}</strong>
+            <span class="text-slate-500">(${escapeHTML(h.type)})</span>
+            <span>${escapeHTML(h.desc || 'Libur')}</span>
+            <button type="button" onclick="removeHolidayEntry('${h.id}')" class="text-red-500 hover:text-red-700 font-bold">&times;</button>
+          </span>
+        `
+        )
+        .join('');
+    }
+
+    function addHolidayEntry() {
+      const date = document.getElementById('holiday-date').value;
+      const type = document.getElementById('holiday-type').value;
+      const desc = document.getElementById('holiday-desc').value.trim() || type;
+      if (!date) {
+        showToast('Pilih tanggal hari libur terlebih dahulu.', 'error');
+        return;
+      }
+      state.calendar.holidays.push({ id: uid('hol'), date, type, desc });
+      document.getElementById('holiday-desc').value = '';
+      saveState();
+      renderHolidaysList();
+      calculateAndSaveCalendar(false);
+    }
+
+    function removeHolidayEntry(id) {
+      state.calendar.holidays = state.calendar.holidays.filter((h) => h.id !== id);
+      saveState();
+      renderHolidaysList();
+      calculateAndSaveCalendar(false);
+    }
+
+    function countEffectiveDays(startStr, endStr, daysPerWeek, holidaySet) {
+      if (!startStr || !endStr) return { days: 0, weeks: 0 };
+      const start = new Date(`${startStr}T00:00:00`);
+      const end = new Date(`${endStr}T00:00:00`);
+      if (isNaN(start.getTime()) || isNaN(end.getTime()) || start > end) return { days: 0, weeks: 0 };
+
+      let days = 0;
+      const cur = new Date(start);
+      while (cur <= end) {
+        const dayOfWeek = cur.getDay(); // 0=Sun, 1=Mon ... 6=Sat
+        const isSchoolDay = daysPerWeek === 6 ? dayOfWeek >= 1 && dayOfWeek <= 6 : dayOfWeek >= 1 && dayOfWeek <= 5;
+        const iso = cur.toISOString().slice(0, 10);
+        if (isSchoolDay && !holidaySet.has(iso)) {
+          days++;
+        }
+        cur.setDate(cur.getDate() + 1);
+      }
+      const weeks = Math.floor(days / daysPerWeek);
+      return { days, weeks };
+    }
+
+    function calculateAndSaveCalendar(notify = true) {
+      const tapel = document.getElementById('kal-tapel').value.trim() || state.identity.tapel;
+      const daysPerWeek = parseInt(document.getElementById('kal-school-days').value, 10) || 5;
+      const s1Start = document.getElementById('kal-s1-start').value;
+      const s1End = document.getElementById('kal-s1-end').value;
+      const s2Start = document.getElementById('kal-s2-start').value;
+      const s2End = document.getElementById('kal-s2-end').value;
+
+      const holidaySet = new Set((state.calendar.holidays || []).map((h) => h.date));
+      const r1 = countEffectiveDays(s1Start, s1End, daysPerWeek, holidaySet);
+      const r2 = countEffectiveDays(s2Start, s2End, daysPerWeek, holidaySet);
+
+      state.calendar.tapel = tapel;
+      state.calendar.schoolDaysPerWeek = daysPerWeek;
+      state.calendar.s1Start = s1Start;
+      state.calendar.s1End = s1End;
+      state.calendar.s2Start = s2Start;
+      state.calendar.s2End = s2End;
+      state.calendar.summary = {
+        s1Days: r1.days,
+        s1Weeks: r1.weeks,
+        s2Days: r2.days,
+        s2Weeks: r2.weeks,
+        totalDays: r1.days + r2.days,
+        totalWeeks: r1.weeks + r2.weeks
+      };
+
+      saveState();
+      updateKalenderSummaryUI();
+      if (notify) showToast('Perhitungan minggu efektif berhasil diperbarui.');
+    }
+
+    function updateKalenderSummaryUI() {
+      const s = state.calendar.summary || { s1Weeks: 0, s1Days: 0, s2Weeks: 0, s2Days: 0, totalWeeks: 0, totalDays: 0 };
+      document.getElementById('kal-res-s1-weeks').textContent = `${s.s1Weeks} Minggu Efektif`;
+      document.getElementById('kal-res-s1-days').textContent = `${s.s1Days} Hari Efektif`;
+      document.getElementById('kal-res-s2-weeks').textContent = `${s.s2Weeks} Minggu Efektif`;
+      document.getElementById('kal-res-s2-days').textContent = `${s.s2Days} Hari Efektif`;
+      document.getElementById('kal-res-total-weeks').textContent = `${s.totalWeeks} Minggu Efektif`;
+      document.getElementById('kal-res-total-days').textContent = `${s.totalDays} Hari Efektif`;
+    }
+
+    /* ========================================================= */
+    /* DOCUMENT EXPORT: COPY, PRINT, PDF, WORD (.DOC), EXCEL (.XLSX) */
+    /* ========================================================= */
+    function renderDocumentActionToolbar(targetId, docType) {
+      const el = document.getElementById(targetId);
+      if (!el) return;
+      el.innerHTML = `
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="copyDocumentText('${docType}')" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition flex items-center gap-1.5">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i> Salin Hasil
+          </button>
+          <button type="button" onclick="printDocument('${docType}')" class="px-3 py-2 rounded-xl text-xs font-semibold bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 transition flex items-center gap-1.5">
+            <i data-lucide="printer" class="w-3.5 h-3.5"></i> Cetak
+          </button>
+          <button type="button" onclick="downloadDocumentPDF('${docType}')" class="px-3 py-2 rounded-xl text-xs font-semibold bg-red-50 hover:bg-red-100 dark:bg-red-950/50 text-red-700 dark:text-red-300 transition flex items-center gap-1.5">
+            <i data-lucide="file-down" class="w-3.5 h-3.5"></i> Unduh PDF
+          </button>
+          <button type="button" onclick="downloadDocumentWord('${docType}')" class="px-3 py-2 rounded-xl text-xs font-semibold bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 transition flex items-center gap-1.5">
+            <i data-lucide="file-text" class="w-3.5 h-3.5"></i> Unduh Word
+          </button>
+          <button type="button" onclick="downloadDocumentExcel('${docType}')" class="px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 transition flex items-center gap-1.5">
+            <i data-lucide="sheet" class="w-3.5 h-3.5"></i> Unduh Excel
+          </button>
+        </div>
+      `;
+      lucide.createIcons();
+    }
+
+    function buildStructuredDocumentData(docType) {
+      const idn = state.identity;
+      if (docType === 'atp') {
+        return {
+          title: 'ALUR TUJUAN PEMBELAJARAN (ATP)',
+          subtitle: `${state.atp.mapel || '-'} • ${state.atp.kelas || '-'} • ${state.atp.semester || '-'}`,
+          tapel: state.atp.tapel || idn.tapel,
+          headers: ['No', 'Elemen', 'Tujuan Pembelajaran', 'Alokasi (JP)'],
+          rows: state.atp.items.map((it, i) => [i + 1, it.elemen || '-', it.tp || '', `${it.jp || 0} JP`])
+        };
+      }
+      if (docType === 'prota') {
+        const semFilter = state.prota.semesterFilter || 'Semua';
+        const rows = [];
+        let n = 0;
+        state.prota.items.forEach((it) => {
+          if (semFilter !== 'Semua' && it.semester !== semFilter) return;
+          n++;
+          rows.push([n, it.semester, it.materi || '-', it.tp || '', `${it.jp || 0} JP`]);
+        });
+        return {
+          title: 'PROGRAM TAHUNAN (PROTA)',
+          subtitle: `${state.prota.mapel || '-'} • ${state.prota.kelas || '-'} • Filter: ${semFilter}`,
+          tapel: state.prota.tapel || idn.tapel,
+          headers: ['No', 'Semester', 'Materi / Elemen', 'Tujuan Pembelajaran', 'Alokasi (JP)'],
+          rows
+        };
+      }
+      if (docType === 'prosem') {
+        return {
+          title: 'PROGRAM SEMESTER (PROSEM)',
+          subtitle: `${state.prosem.mapel || '-'} • ${state.prosem.kelas || '-'} • ${state.prosem.semester || '-'}`,
+          tapel: state.prosem.tapel || idn.tapel,
+          headers: ['No', 'Bulan', 'Minggu Ke-', 'Tujuan Pembelajaran', 'JP'],
+          rows: state.prosem.items.map((it, i) => [i + 1, it.bulan || '-', it.minggu || '-', it.tp || '', `${it.jp || 0} JP`])
+        };
+      }
+      if (docType === 'kalender') {
+        const s = state.calendar.summary || {};
+        return {
+          title: 'REKAPITULASI KALENDER & MINGGU EFEKTIF',
+          subtitle: `Sistem ${state.calendar.schoolDaysPerWeek || 5} Hari Sekolah per Minggu`,
+          tapel: state.calendar.tapel || idn.tapel,
+          headers: ['Periode', 'Rentang Tanggal', 'Hari Efektif', 'Minggu Efektif'],
+          rows: [
+            ['Semester 1', `${state.calendar.s1Start || '-'} s.d. ${state.calendar.s1End || '-'}`, `${s.s1Days || 0} Hari`, `${s.s1Weeks || 0} Minggu`],
+            ['Semester 2', `${state.calendar.s2Start || '-'} s.d. ${state.calendar.s2End || '-'}`, `${s.s2Days || 0} Hari`, `${s.s2Weeks || 0} Minggu`],
+            ['Total 1 Tahun', 'Semester 1 + Semester 2', `${s.totalDays || 0} Hari`, `${s.totalWeeks || 0} Minggu`]
+          ]
+        };
+      }
+      if (docType === 'bank') {
+        const list = getFilteredBankTP();
+        return {
+          title: 'BANK TUJUAN PEMBELAJARAN (TP)',
+          subtitle: 'Arsip Tujuan Pembelajaran Tersimpan',
+          tapel: idn.tapel,
+          headers: ['No', 'Jenjang / Fase / Kelas', 'Mapel & Elemen', 'Tujuan Pembelajaran', 'JP'],
+          rows: list.map((it, i) => [
+            i + 1,
+            `${it.jenjang} / ${it.fase} / ${it.kelas}`,
+            `${it.mapel} - ${it.elemen}`,
+            it.text,
+            `${it.jp || 6} JP`
+          ])
+        };
+      }
+
+      // Default: 'tp' draft
+      const d = state.currentTPDraft;
+      return {
+        title: 'TUJUAN PEMBELAJARAN (TP)',
+        subtitle: `${d.mapel || '-'} • ${d.jenjang || '-'} ${d.fase || '-'} (${d.kelas || '-'}) • ${d.semester || '-'} • Elemen: ${d.elemen || '-'}`,
+        tapel: idn.tapel,
+        headers: ['No', 'Kode', 'Tujuan Pembelajaran'],
+        rows: (d.items || []).map((it, i) => [i + 1, it.code || `TP-${i + 1}`, it.text || ''])
+      };
+    }
+
+    function renderDocumentSheetHTML(docData) {
+      const idn = state.identity;
+      const headRows = docData.headers.map((h) => `<th style="border:1px solid #cbd5e1;padding:8px;background:#eff6ff;color:#0f172a;font-size:12px;text-align:left;">${escapeHTML(h)}</th>`).join('');
+      const bodyRows =
+        docData.rows.length > 0
+          ? docData.rows
+              .map(
+                (r) =>
+                  `<tr>${r
+                    .map((cell) => `<td style="border:1px solid #cbd5e1;padding:7px 8px;font-size:12px;vertical-align:top;">${escapeHTML(cell)}</td>`)
+                    .join('')}</tr>`
+              )
+              .join('')
+          : `<tr><td colspan="${docData.headers.length}" style="border:1px solid #cbd5e1;padding:14px;text-align:center;font-size:12px;color:#64748b;">Belum ada data pada dokumen ini.</td></tr>`;
+
+      return `
+        <div style="font-family:Inter,Arial,sans-serif;color:#0f172a;max-width:920px;margin:0 auto;">
+          <div style="display:flex;align-items:center;gap:14px;border-bottom:2px solid #1d4ed8;padding-bottom:10px;margin-bottom:14px;">
+            ${
+              idn.schoolLogo
+                ? `<img src="${idn.schoolLogo}" alt="Logo Sekolah" style="width:60px;height:60px;object-fit:contain;flex-shrink:0;" />`
+                : ''
+            }
+            <div style="flex:1;text-align:${idn.schoolLogo ? 'left' : 'center'};">
+              <div style="font-size:16px;font-weight:800;letter-spacing:0.4px;color:#1e3a8a;">${escapeHTML(docData.title)}</div>
+              <div style="font-size:13px;font-weight:700;color:#047857;margin-top:2px;">${escapeHTML(idn.school || '')}</div>
+              <div style="font-size:11px;color:#475569;margin-top:2px;">${escapeHTML(docData.subtitle)} • Tahun Pelajaran ${escapeHTML(docData.tapel || '')}</div>
+            </div>
+          </div>
+
+          <table style="width:100%;border-collapse:collapse;margin-bottom:14px;">
+            <tr>
+              <td style="font-size:12px;padding:2px 0;width:140px;"><strong>Satuan Pendidikan</strong></td>
+              <td style="font-size:12px;padding:2px 0;">: ${escapeHTML(idn.school || '-')}</td>
+              <td style="font-size:12px;padding:2px 0;width:130px;"><strong>Tahun Pelajaran</strong></td>
+              <td style="font-size:12px;padding:2px 0;">: ${escapeHTML(docData.tapel || '-')}</td>
+            </tr>
+            <tr>
+              <td style="font-size:12px;padding:2px 0;"><strong>Nama Guru</strong></td>
+              <td style="font-size:12px;padding:2px 0;">: ${escapeHTML(idn.teacher || '-')}</td>
+              <td style="font-size:12px;padding:2px 0;"><strong>NIP Guru</strong></td>
+              <td style="font-size:12px;padding:2px 0;">: ${escapeHTML(idn.teacherNip || '-')}</td>
+            </tr>
+          </table>
+
+          <table style="width:100%;border-collapse:collapse;">
+            <thead><tr>${headRows}</tr></thead>
+            <tbody>${bodyRows}</tbody>
+          </table>
+
+          <table style="width:100%;margin-top:28px;border-collapse:collapse;">
+            <tr>
+              <td style="width:50%;text-align:center;vertical-align:top;font-size:12px;">
+                <div>Mengetahui,</div>
+                <div>Kepala Sekolah</div>
+                <div style="height:58px;"></div>
+                <div style="font-weight:700;text-decoration:underline;">${escapeHTML(idn.principal || '.........................')}</div>
+                <div style="font-size:11px;color:#475569;">NIP. ${escapeHTML(idn.principalNip || '-')}</div>
+              </td>
+              <td style="width:50%;text-align:center;vertical-align:top;font-size:12px;">
+                <div>${escapeHTML(idn.cityDate || '........................')}</div>
+                <div>Guru Mata Pelajaran</div>
+                <div style="height:58px;"></div>
+                <div style="font-weight:700;text-decoration:underline;">${escapeHTML(idn.teacher || '.........................')}</div>
+                <div style="font-size:11px;color:#475569;">NIP. ${escapeHTML(idn.teacherNip || '-')}</div>
+              </td>
+            </tr>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderDocumentPreview() {
+      const type = document.getElementById('dokumen-type-select')?.value || 'tp';
+      const data = buildStructuredDocumentData(type);
+      document.getElementById('document-sheet-content').innerHTML = renderDocumentSheetHTML(data);
+      renderDocumentActionToolbar('dokumen-main-toolbar', type);
+    }
+
+    function copyDocumentText(docType) {
+      const data = buildStructuredDocumentData(docType);
+      const lines = [
+        data.title,
+        `Sekolah: ${state.identity.school}`,
+        `Guru: ${state.identity.teacher}`,
+        `${data.subtitle} • TP ${data.tapel}`,
+        '',
+        data.headers.join(' | '),
+        ...data.rows.map((r) => r.join(' | '))
+      ];
+      const textToCopy = lines.join('\n');
+
+      const tempArea = document.createElement('textarea');
+      tempArea.value = textToCopy;
+      tempArea.setAttribute('readonly', '');
+      tempArea.style.position = 'absolute';
+      tempArea.style.left = '-9999px';
+      document.body.appendChild(tempArea);
+      tempArea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Hasil dokumen berhasil disalin ke clipboard.');
+      } catch (err) {
+        showToast('Gagal menyalin hasil secara otomatis.', 'error');
+      } finally {
+        document.body.removeChild(tempArea);
+      }
+    }
+
+    function printDocument(docType) {
+      const data = buildStructuredDocumentData(docType);
+      const printArea = document.getElementById('print-area');
+      printArea.innerHTML = renderDocumentSheetHTML(data);
+      printArea.classList.remove('hidden');
+      window.print();
+      setTimeout(() => {
+        printArea.classList.add('hidden');
+        printArea.innerHTML = '';
+      }, 400);
+    }
+
+    function downloadDocumentPDF(docType) {
+      try {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+        const data = buildStructuredDocumentData(docType);
+        const idn = state.identity;
+        let tableStartY = 33;
+
+        if (idn.schoolLogo) {
+          try {
+            const imgProps = doc.getImageProperties(idn.schoolLogo);
+            const maxW = 18;
+            const maxH = 18;
+            const ratio = Math.min(maxW / (imgProps.width || 1), maxH / (imgProps.height || 1));
+            const drawW = (imgProps.width || 1) * ratio;
+            const drawH = (imgProps.height || 1) * ratio;
+            doc.addImage(idn.schoolLogo, 'PNG', 14, 11, drawW, drawH);
+          } catch (imgErr) {
+            console.warn('Gagal menyisipkan logo ke PDF:', imgErr);
+          }
+        }
+
+        doc.setFontSize(13);
+        doc.setFont('helvetica', 'bold');
+        doc.text(data.title, 105, 16, { align: 'center' });
+
+        doc.setFontSize(10);
+        doc.setFont('helvetica', 'normal');
+        doc.text(`${idn.school || ''} • TP ${data.tapel || ''}`, 105, 22, { align: 'center' });
+        doc.text(data.subtitle || '', 105, 27, { align: 'center' });
+
+        doc.autoTable({
+          head: [data.headers],
+          body: data.rows.length > 0 ? data.rows : [['-', 'Belum ada data', '']],
+          startY: tableStartY,
+          styles: { fontSize: 9, cellPadding: 2.5 },
+          headStyles: { fillColor: [29, 78, 216], textColor: 255 }
+        });
+
+        const finalY = (doc.lastAutoTable?.finalY || 60) + 14;
+        const sigY = Math.min(finalY, 255);
+
+        doc.setFontSize(9.5);
+        doc.text('Mengetahui,', 55, sigY, { align: 'center' });
+        doc.text('Kepala Sekolah', 55, sigY + 5, { align: 'center' });
+        doc.setFont('helvetica', 'bold');
+        doc.text(idn.principal || '.........................', 55, sigY + 25, { align: 'center' });
+
+        doc.setFont('helvetica', 'normal');
+        doc.text(idn.cityDate || '........................', 155, sigY, { align: 'center' });
+        doc.text('Guru Mata Pelajaran', 155, sigY + 5, { align: 'center' });
+        doc.setFont('helvetica', 'bold');
+        doc.text(idn.teacher || '.........................', 155, sigY + 25, { align: 'center' });
+
+        doc.save(`${docType}_guru_smart_tp.pdf`);
+        showToast('Dokumen PDF berhasil diunduh.');
+      } catch (err) {
+        console.error('PDF export error:', err);
+        showToast('Gagal mengekspor PDF. Coba gunakan fitur Cetak.', 'error');
+      }
+    }
+
+    function downloadDocumentWord(docType) {
+      const data = buildStructuredDocumentData(docType);
+      const htmlContent = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office"
+              xmlns:w="urn:schemas-microsoft-com:office:word"
+              xmlns="http://www.w3.org/TR/REC-html40">
+        <head><meta charset="utf-8"><title>${escapeHTML(data.title)}</title></head>
+        <body>${renderDocumentSheetHTML(data)}</body>
+        </html>
+      `;
+      const blob = new Blob(['\ufeff', htmlContent], { type: 'application/msword;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${docType}_guru_smart_tp.doc`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Dokumen Word (.doc) berhasil diunduh.');
+    }
+
+    function downloadDocumentExcel(docType) {
+      try {
+        const data = buildStructuredDocumentData(docType);
+        const sheetRows = [
+          [data.title],
+          [`Sekolah: ${state.identity.school}`, `Guru: ${state.identity.teacher}`, `TP: ${data.tapel}`],
+          [data.subtitle],
+          [],
+          data.headers,
+          ...(data.rows.length > 0 ? data.rows : [['-', 'Belum ada data']])
+        ];
+        const ws = XLSX.utils.aoa_to_sheet(sheetRows);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Perangkat');
+        XLSX.writeFile(wb, `${docType}_guru_smart_tp.xlsx`);
+        showToast('Dokumen Excel (.xlsx) berhasil diunduh.');
+      } catch (err) {
+        console.error('Excel export error:', err);
+        showToast('Gagal mengekspor Excel.', 'error');
+      }
+    }
+
+    /* ========================================================= */
+    /* FULL JSON BACKUP / RESTORE / RESET                        */
+    /* ========================================================= */
+    function exportAllDataJSON() {
+      const jsonStr = JSON.stringify(state, null, 2);
+      const blob = new Blob([jsonStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `backup_guru_smart_tp_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Cadangan seluruh data (JSON) berhasil diunduh.');
+    }
+
+    function importAllDataJSON(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          state = deepMerge(structuredClone(DEFAULT_STATE), parsed);
+          saveState();
+          applyTheme();
+          navigateTo(currentRoute);
+          showToast('Data cadangan JSON berhasil dipulihkan.');
+        } catch (err) {
+          showToast('File JSON tidak valid.', 'error');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function confirmResetAllData() {
+      openConfirmModal(
+        'Reset Semua Data Lokal',
+        'Tindakan ini akan menghapus seluruh data tersimpan di browser dan mengembalikan ke pengaturan awal. Pastikan Anda sudah mengekspor cadangan jika diperlukan.',
+        () => {
+          localStorage.removeItem(STORAGE_KEY);
+          state = structuredClone(DEFAULT_STATE);
+          saveState();
+          applyTheme();
+          navigateTo('dashboard');
+          showToast('Seluruh data lokal telah direset.', 'info');
+        }
+      );
+    }
+
+    /* ========================================================= */
+    /* INITIALIZATION                                            */
+    /* ========================================================= */
+    document.addEventListener('DOMContentLoaded', () => {
+      applyTheme();
+      updateDashboardStats();
+      navigateTo('dashboard');
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
